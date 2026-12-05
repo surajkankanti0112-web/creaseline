@@ -2918,3 +2918,100 @@ if (document.readyState === "loading") {
 } else {
   renderPlayingXiBuilder();
 }
+// =========================================================
+// TEAM / COUNTRY FILTER BAR IN PLAYER STATS (0 API HITS)
+// =========================================================
+
+let activePlayerTeamFilter = "ALL";
+
+function setPlayerTeamFilter(teamName) {
+  activePlayerTeamFilter = teamName || "ALL";
+  renderPlayerTeamFilterBar();
+  renderPlayerStatsSection();
+}
+
+function renderPlayerTeamFilterBar() {
+  const quickBox = document.getElementById("quick-players");
+  if (!quickBox) return;
+
+  let bar = document.getElementById("player-team-filter-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "player-team-filter-bar";
+    bar.className = "filter-row";
+    quickBox.parentNode.insertBefore(bar, quickBox);
+  }
+
+  const countries = [
+    "ALL",
+    ...new Set((typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : []).map((p) => p.country).filter(Boolean))
+  ];
+
+  bar.innerHTML = countries
+    .map(
+      (country) => `
+      <button
+        type="button"
+        class="filter-btn ${activePlayerTeamFilter === country ? "active" : ""}"
+        onclick="setPlayerTeamFilter('${escapeHtml(country)}')"
+      >
+        ${country === "ALL" ? "All Teams" : escapeHtml(country)}
+      </button>
+    `
+    )
+    .join("");
+}
+
+const _teamFilterOrigRenderPlayers = typeof renderPlayerStatsSection === "function" ? renderPlayerStatsSection : null;
+if (_teamFilterOrigRenderPlayers) {
+  renderPlayerStatsSection = function () {
+    renderPlayerTeamFilterBar();
+
+    const quickBox = document.getElementById("quick-players");
+    const pool = typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [];
+
+    const filteredPlayers = pool.filter((p) => {
+      const teamOk = activePlayerTeamFilter === "ALL" || p.country === activePlayerTeamFilter;
+      const searchOk = !searchTerm || `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+      return teamOk && searchOk;
+    });
+
+    const pillsSource = filteredPlayers.length > 0 ? filteredPlayers : pool;
+    if (!pillsSource.some((p) => p.name === selectedPlayerName) && pillsSource[0]) {
+      selectedPlayerName = pillsSource[0].name;
+    }
+
+    if (quickBox) {
+      quickBox.innerHTML = pillsSource
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+            onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (MAINTENANCE_MODE || !searchTerm) {
+      renderSamplePlayer(selectedPlayerName);
+    }
+    if (typeof renderPlayerHeadToHead === "function") {
+      renderPlayerHeadToHead();
+    }
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    renderPlayerTeamFilterBar();
+    renderPlayerStatsSection();
+  });
+} else {
+  renderPlayerTeamFilterBar();
+  renderPlayerStatsSection();
+} 
