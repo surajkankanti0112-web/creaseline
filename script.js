@@ -2178,3 +2178,287 @@ getActiveMatch = function () {
 if (typeof getActiveMatch === "function") {
   renderGameProgressChart(getActiveMatch());
 }
+// =========================================================
+// BROADCAST STUDIO EXPANSION PACK: 4 ZERO-API-HIT FEATURES
+// =========================================================
+
+const CREASELINE_THEMES = {
+  cyan: { label: "Cyan Broadcast", accent: "#38bdf8", accent2: "#f59e0b" },
+  emerald: { label: "Stadium Emerald", accent: "#34d399", accent2: "#fbbf24" },
+  gold: { label: "Sunset Gold", accent: "#fbbf24", accent2: "#38bdf8" }
+};
+
+let activeThemeKey = localStorage.getItem("creaseline_theme") || "cyan";
+let customOverBalls = [];
+
+function applyCreaseLineTheme(key) {
+  const theme = CREASELINE_THEMES[key] || CREASELINE_THEMES.cyan;
+  activeThemeKey = CREASELINE_THEMES[key] ? key : "cyan";
+  document.documentElement.style.setProperty("--accent", theme.accent);
+  document.documentElement.style.setProperty("--accent-2", theme.accent2);
+  try {
+    localStorage.setItem("creaseline_theme", activeThemeKey);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function renderTopbarThemeSwitcher() {
+  const meta = document.querySelector(".topbar-meta") || document.querySelector(".topbar");
+  if (!meta) return;
+
+  let sel = document.getElementById("theme-select-chip");
+  if (!sel) {
+    sel = document.createElement("select");
+    sel.id = "theme-select-chip";
+    sel.className = "theme-select-chip";
+    sel.setAttribute("aria-label", "Broadcast Theme");
+    sel.innerHTML = Object.entries(CREASELINE_THEMES)
+      .map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`)
+      .join("");
+    sel.addEventListener("change", (e) => applyCreaseLineTheme(e.target.value));
+    meta.appendChild(sel);
+  }
+  sel.value = activeThemeKey;
+}
+
+// 1. One-Click Copy Match Summary
+async function copyActiveMatchSummary() {
+  const m = getActiveMatch();
+  const btn = document.getElementById("copy-summary-btn");
+  const text = [
+    `CreaseLine Broadcast — ${m.series}`,
+    `${m.teamA.name} (${m.teamA.code}): ${m.teamA.score} (${m.teamA.overs} ov)`,
+    `${m.teamB.name} (${m.teamB.code}): ${m.teamB.score} (${m.teamB.overs} ov)`,
+    `Status: ${m.targetLine} | CRR: ${m.crr} | RRR: ${m.rrr}`,
+    `Venue: ${m.venue} (${m.date})`
+  ].join("\n");
+
+  try {
+    await navigator.clipboard.writeText(text);
+    if (btn) {
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = "Copy Summary";
+      }, 1800);
+    }
+  } catch {
+    if (btn) btn.textContent = "Copy Failed";
+  }
+}
+
+function injectCopySummaryButton() {
+  const banner = document.getElementById("match-banner");
+  if (!banner) return;
+
+  let btn = document.getElementById("copy-summary-btn");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "copy-summary-btn";
+    btn.type = "button";
+    btn.className = "compare-swap-btn";
+    btn.textContent = "Copy Summary";
+    btn.addEventListener("click", copyActiveMatchSummary);
+    const rightCol = banner.lastElementChild || banner;
+    rightCol.appendChild(document.createElement("br"));
+    rightCol.appendChild(btn);
+  }
+}
+
+// 2. Interactive Over-by-Over Ball & Run Log Builder
+function addCustomBall(token) {
+  customOverBalls.push(token);
+  renderBallLogBuilder();
+}
+
+function undoCustomBall() {
+  customOverBalls.pop();
+  renderBallLogBuilder();
+}
+
+function clearCustomBalls() {
+  customOverBalls = [];
+  renderBallLogBuilder();
+}
+
+function pushOverRunsToSimulator() {
+  const stats = computeCustomOverStats();
+  const scoreInput = document.getElementById("sim-score");
+  if (scoreInput) {
+    scoreInput.value = Number(scoreInput.value || 0) + stats.runs;
+    if (typeof recalcChaseSimulator === "function") recalcChaseSimulator();
+  }
+}
+
+function computeCustomOverStats() {
+  let runs = 0;
+  let wickets = 0;
+  let boundaries = 0;
+  let legalBalls = 0;
+
+  customOverBalls.forEach((b) => {
+    if (b === "W") {
+      wickets++;
+      legalBalls++;
+    } else if (b === "Wd" || b === "Nb") {
+      runs += 1;
+    } else {
+      const val = Number(b) || 0;
+      runs += val;
+      legalBalls++;
+      if (val === 4 || val === 6) boundaries++;
+    }
+  });
+
+  const oversText = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
+  return { runs, wickets, boundaries, legalBalls, oversText };
+}
+
+function renderBallLogBuilder() {
+  const simCard = document.getElementById("sim-widget-card");
+  if (!simCard) return;
+
+  let card = document.getElementById("ball-log-studio-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "ball-log-studio-card";
+    card.className = "studio-card";
+    simCard.insertAdjacentElement("afterend", card);
+  }
+
+  const stats = computeCustomOverStats();
+  const pillsHtml = customOverBalls.length
+    ? customOverBalls
+        .map((b) => {
+          const cls = b === "4" ? "ball-4" : b === "6" ? "ball-6" : b === "W" ? "ball-w" : "";
+          return `<span class="ball-pill ${cls}">${escapeHtml(b)}</span>`;
+        })
+        .join("")
+    : `<span class="muted-text">Tap ball outcomes below to simulate an over</span>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Ball-by-Ball Over Builder</strong>
+      <div class="compare-header-actions">
+        <button type="button" class="compare-swap-btn" onclick="pushOverRunsToSimulator()">+ Add to Chase Sim</button>
+        <button type="button" class="compare-swap-btn" onclick="undoCustomBall()">Undo</button>
+        <button type="button" class="compare-swap-btn" onclick="clearCustomBalls()">Clear</button>
+      </div>
+    </div>
+    <div class="ball-pills-row" style="margin-top:10px;">${pillsHtml}</div>
+    <div class="ball-pad-grid">
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('0')">0</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('1')">1</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('2')">2</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('3')">3</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="addCustomBall('4')">4</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="addCustomBall('6')">6</button>
+      <button type="button" class="ball-pad-btn wicket" onclick="addCustomBall('W')">W</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('Wd')">Wd</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('Nb')">Nb</button>
+    </div>
+    <div class="sim-output-strip">
+      <span>Over Tally: <strong>${stats.runs}/${stats.wickets}</strong> (${stats.oversText} ov)</span>
+      <span>Boundaries: <strong>${stats.boundaries}</strong></span>
+    </div>
+  `;
+}
+
+// 3. Per-Match Analyst Notes & Bookmarks (localStorage)
+function getMatchNotes(matchId) {
+  try {
+    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
+    return Array.isArray(all[matchId]) ? all[matchId] : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveMatchNote() {
+  const input = document.getElementById("match-note-input");
+  const text = String(input?.value || "").trim();
+  if (!text) return;
+
+  const m = getActiveMatch();
+  try {
+    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
+    const list = Array.isArray(all[m.id]) ? all[m.id] : [];
+    list.unshift({ id: Date.now(), text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    all[m.id] = list.slice(0, 15);
+    localStorage.setItem("creaseline_match_notes", JSON.stringify(all));
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (input) input.value = "";
+  renderMatchNotesCard();
+}
+
+function deleteMatchNote(noteId) {
+  const m = getActiveMatch();
+  try {
+    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
+    const list = Array.isArray(all[m.id]) ? all[m.id] : [];
+    all[m.id] = list.filter((n) => n.id !== noteId);
+    localStorage.setItem("creaseline_match_notes", JSON.stringify(all));
+  } catch {
+    // Ignore storage errors
+  }
+  renderMatchNotesCard();
+}
+
+function renderMatchNotesCard() {
+  const anchor = document.getElementById("compare-section-card") || document.getElementById("full-scorecard-box");
+  if (!anchor) return;
+
+  let card = document.getElementById("match-notes-studio-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "match-notes-studio-card";
+    card.className = "studio-card";
+    anchor.insertAdjacentElement("afterend", card);
+  }
+
+  const m = getActiveMatch();
+  const notes = getMatchNotes(m.id);
+
+  const notesHtml = notes.length
+    ? notes
+        .map(
+          (n) => `
+          <div class="note-item">
+            <span><strong>[${escapeHtml(n.time)}]</strong> ${escapeHtml(n.text)}</span>
+            <button type="button" class="compare-swap-btn" onclick="deleteMatchNote(${n.id})">✕</button>
+          </div>
+        `
+        )
+        .join("")
+    : `<div class="muted-text" style="margin-top:8px;">No saved analyst notes for ${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)} yet.</div>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Match Analyst Notes (${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)})</strong>
+      <span class="muted-text" style="font-size:11px;">Saved Locally</span>
+    </div>
+    <div class="notes-row">
+      <input id="match-note-input" class="notes-input" type="text" placeholder="Add key over, turning point, or player note..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveMatchNote();}" />
+      <button type="button" class="match-pill active" onclick="saveMatchNote()">Save Note</button>
+    </div>
+    ${notesHtml}
+  `;
+}
+
+// Wire Studio Expansion into Render Cycle
+const _studioOrigRenderBroadcast = renderBroadcastMatch;
+renderBroadcastMatch = function () {
+  _studioOrigRenderBroadcast();
+  injectCopySummaryButton();
+  renderBallLogBuilder();
+  renderMatchNotesCard();
+};
+
+applyCreaseLineTheme(activeThemeKey);
+renderTopbarThemeSwitcher();
+injectCopySummaryButton();
+renderBallLogBuilder();
+renderMatchNotesCard();
