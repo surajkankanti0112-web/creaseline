@@ -656,6 +656,13 @@ function summarizeRunsAndOvers(m) {
   return { aRuns, bRuns, totalRuns, combinedRr };
 }
 
+function swapComparisonFixtures() {
+  const temp = compareLeftId;
+  compareLeftId = compareRightId;
+  compareRightId = temp;
+  renderMatchComparison();
+}
+
 function renderMatchComparison() {
   const anchor = document.getElementById("full-scorecard-box") || document.getElementById("score-summary-card");
   if (!anchor) return;
@@ -708,9 +715,12 @@ function renderMatchComparison() {
   };
 
   card.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+    <div class="compare-header-row">
       <strong style="font-size:13px;color:var(--accent);">Side-by-Side Match Comparison</strong>
-      <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+      <div class="compare-header-actions">
+        <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+        <button type="button" class="compare-swap-btn" onclick="swapComparisonFixtures()">Swap Fixtures</button>
+      </div>
     </div>
     <div class="compare-controls">
       <select id="compare-left-select" class="compare-select" onchange="compareLeftId=this.value; renderMatchComparison();">
