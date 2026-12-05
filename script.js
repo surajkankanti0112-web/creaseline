@@ -4269,3 +4269,159 @@ if (_dec2026OrigRenderBroadcast) {
 
 renderBroadcastMatch();
 renderSecondarySections();
+// =========================================================
+// JSON EXPORT & IMPORT BACKUP FOR CREASELINE DATA (0 HITS)
+// =========================================================
+
+const CREASELINE_BACKUP_KEYS = [
+  "creaseline_match_notes",
+  "creaseline_playing_xi",
+  "creaseline_custom_news",
+  "creaseline_pinned_teams",
+  "creaseline_theme"
+];
+
+function buildCreaseLineBackupPayload() {
+  const payload = {
+    app: "CreaseLine.",
+    exportedAt: new Date().toISOString(),
+    data: {}
+  };
+
+  CREASELINE_BACKUP_KEYS.forEach((key) => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        try {
+          payload.data[key] = JSON.parse(raw);
+        } catch {
+          payload.data[key] = raw;
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  });
+
+  return payload;
+}
+
+function exportCreaseLineJsonBackup() {
+  const payload = buildCreaseLineBackupPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `creaseline-backup-${stamp}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  const statusEl = document.getElementById("backup-status-msg");
+  if (statusEl) {
+    statusEl.textContent = `Exported creaseline-backup-${stamp}.json`;
+  }
+}
+
+function triggerCreaseLineJsonImport() {
+  const input = document.getElementById("creaseline-import-file");
+  if (input) input.click();
+}
+
+function handleCreaseLineJsonFile(event) {
+  const file = event?.target?.files?.[0];
+  const statusEl = document.getElementById("backup-status-msg");
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      const bucket = parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed;
+      let restoredCount = 0;
+
+      CREASELINE_BACKUP_KEYS.forEach((key) => {
+        if (Object.prototype.hasOwnProperty.call(bucket, key) && bucket[key] !== undefined) {
+          const serialized =
+            typeof bucket[key] === "string" ? bucket[key] : JSON.stringify(bucket[key]);
+          localStorage.setItem(key, serialized);
+          restoredCount++;
+        }
+      });
+
+      if (typeof playingXiState !== "undefined" && typeof loadPlayingXiState === "function") {
+        playingXiState = loadPlayingXiState();
+      }
+      if (typeof pinnedTeams !== "undefined") {
+        try {
+          const savedPins = JSON.parse(localStorage.getItem("creaseline_pinned_teams") || "null");
+          if (Array.isArray(savedPins)) pinnedTeams = savedPins;
+        } catch {
+          // Ignore
+        }
+      }
+      if (typeof applyCreaseLineTheme === "function") {
+        const savedTheme = localStorage.getItem("creaseline_theme");
+        if (savedTheme) applyCreaseLineTheme(savedTheme);
+      }
+
+      if (typeof renderBroadcastMatch === "function") renderBroadcastMatch();
+      if (typeof renderSecondarySections === "function") renderSecondarySections();
+      if (typeof renderPlayingXiBuilder === "function") renderPlayingXiBuilder();
+      if (typeof mountIplTabContent === "function") mountIplTabContent();
+
+      if (statusEl) {
+        statusEl.textContent = `Restored ${restoredCount} data sets from ${file.name}.`;
+      }
+    } catch {
+      if (statusEl) {
+        statusEl.textContent = "Invalid JSON backup file. Please choose a valid CreaseLine backup.";
+      }
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderCreaseLineBackupCard() {
+  const footer = document.querySelector(".sidebar-footer");
+  const mainContent = document.querySelector(".content-wrap");
+  const targetParent = footer || mainContent;
+  if (!targetParent) return;
+
+  let card = document.getElementById("creaseline-backup-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "creaseline-backup-card";
+    card.className = "studio-card";
+    card.style.marginTop = "12px";
+    targetParent.appendChild(card);
+  }
+
+  card.innerHTML = `
+    <strong style="font-size:12px;color:var(--accent);display:block;margin-bottom:6px;">JSON Backup &amp; Restore</strong>
+    <div class="muted-text" style="margin-bottom:8px;">Notes, Playing XI, Custom News &amp; Watchlist</div>
+    <div class="compare-header-actions">
+      <button type="button" class="compare-swap-btn" onclick="exportCreaseLineJsonBackup()">Export JSON</button>
+      <button type="button" class="compare-swap-btn" onclick="triggerCreaseLineJsonImport()">Import JSON</button>
+    </div>
+    <input
+      id="creaseline-import-file"
+      type="file"
+      accept=".json,application/json"
+      style="display:none;"
+      onchange="handleCreaseLineJsonFile(event)"
+    />
+    <div id="backup-status-msg" class="muted-text" style="margin-top:8px;">0 API Hits • Local JSON</div>
+  `;
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderCreaseLineBackupCard);
+} else {
+  renderCreaseLineBackupCard();
+}
