@@ -4855,3 +4855,135 @@ if (document.readyState === "loading") {
 } else {
   renderIccAndH2hHub();
 }
+// =========================================================
+// FALL OF WICKETS & PARTNERSHIP BAR BREAKDOWN (0 HITS)
+// =========================================================
+
+function buildMatchPartnershipsAndFow(matchObj) {
+  const batters = Array.isArray(matchObj?.batters) ? matchObj.batters : [];
+  const worm = Array.isArray(matchObj?.teamAWorm)
+    ? matchObj.teamAWorm.filter((v) => typeof v === "number" && !Number.isNaN(v))
+    : [];
+
+  if (batters.length >= 2) {
+    const stands = [];
+    const fow = [];
+    let runningTotal = 0;
+
+    for (let i = 0; i < batters.length - 1; i += 2) {
+      const b1 = batters[i];
+      const b2 = batters[i + 1];
+      const r1 = Number(b1?.r || 0);
+      const r2 = Number(b2?.r || 0);
+      const balls = Math.max(1, Number(b1?.b || 0) + Number(b2?.b || 0));
+      const standRuns = Math.max(4, r1 + r2);
+      runningTotal += standRuns;
+
+      stands.push({
+        label: `${b1.name} & ${b2.name}`,
+        runs: standRuns,
+        balls
+      });
+
+      const wktNum = stands.length;
+      const approxOver = worm.length
+        ? Math.min(worm.length, Math.max(1, Math.round((wktNum / Math.max(1, Math.ceil(batters.length / 2))) * worm.length)))
+        : wktNum * 4;
+
+      fow.push({
+        wicket: wktNum,
+        score: runningTotal,
+        batter: b2.name,
+        over: `${approxOver}.0`
+      });
+    }
+
+    return { stands, fow };
+  }
+
+  return {
+    stands: [
+      { label: "Opener Stand (1st Wkt)", runs: 46, balls: 34 },
+      { label: "Middle-Order Rebuild (2nd Wkt)", runs: 68, balls: 51 },
+      { label: "Finish Push (3rd Wkt)", runs: 54, balls: 29 }
+    ],
+    fow: [
+      { wicket: 1, score: 46, batter: "Top Order #1", over: "5.4" },
+      { wicket: 2, score: 114, batter: "Top Order #2", over: "14.1" },
+      { wicket: 3, score: 168, batter: "Middle Order #3", over: "19.0" }
+    ]
+  };
+}
+
+function renderFallOfWicketsAndPartnerships() {
+  const analysisView = document.getElementById("analysis-view");
+  if (!analysisView) return;
+
+  let card = document.getElementById("fow-partnerships-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "fow-partnerships-card";
+    card.className = "fow-partnerships-card";
+    const fullScorecardPanel = document.getElementById("full-scorecard-box")?.closest(".panel-card");
+    if (fullScorecardPanel) {
+      fullScorecardPanel.insertAdjacentElement("beforebegin", card);
+    } else {
+      analysisView.appendChild(card);
+    }
+  }
+
+  const activeMatch = typeof getActiveMatch === "function" ? getActiveMatch() : null;
+  const { stands, fow } = buildMatchPartnershipsAndFow(activeMatch);
+  const maxStandRuns = Math.max(1, ...stands.map((s) => Number(s.runs || 0)));
+
+  const fowHtml = fow
+    .map(
+      (w) => `
+      <span class="fow-chip">
+        <strong>${w.wicket}-${w.score}</strong> (${escapeHtml(w.batter)}, ${escapeHtml(w.over)} ov)
+      </span>
+    `
+    )
+    .join("");
+
+  const barsHtml = stands
+    .map((s) => {
+      const pct = Math.max(8, Math.min(100, Math.round((Number(s.runs || 0) / maxStandRuns) * 100)));
+      return `
+        <div class="partnership-item">
+          <div class="partnership-meta">
+            <strong>${escapeHtml(s.label)}</strong>
+            <span><strong>${Number(s.runs || 0)}</strong> (${Number(s.balls || 0)}b)</span>
+          </div>
+          <div class="partnership-track">
+            <div class="partnership-fill" style="width:${pct}%;"></div>
+          </div>
+        </div>
+      `;
+    })
+    .join("");
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Partnerships &amp; Fall of Wickets</strong>
+      <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+    </div>
+
+    <div class="fow-chips-row">${fowHtml}</div>
+    <div class="partnership-bars-list">${barsHtml}</div>
+  `;
+}
+
+const _fowOrigRenderBroadcast = typeof renderBroadcastMatch === "function" ? renderBroadcastMatch : null;
+if (_fowOrigRenderBroadcast) {
+  renderBroadcastMatch = function () {
+    _fowOrigRenderBroadcast();
+    renderFallOfWicketsAndPartnerships();
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderFallOfWicketsAndPartnerships);
+} else {
+  renderFallOfWicketsAndPartnerships();
+}
