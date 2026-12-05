@@ -4987,3 +4987,114 @@ if (document.readyState === "loading") {
 } else {
   renderFallOfWicketsAndPartnerships();
 }
+// =========================================================
+// OVER-BY-OVER MANHATTAN BAR CHART ALONGSIDE RUN WORM (0 HITS)
+// =========================================================
+
+function computePerOverRunsFromWorm(wormArr, fallbackTotal = 160, oversCount = 20) {
+  const numeric = Array.isArray(wormArr)
+    ? wormArr.filter((v) => typeof v === "number" && !Number.isNaN(v))
+    : [];
+
+  if (numeric.length > 0) {
+    let prev = 0;
+    return numeric.map((cum) => {
+      const diff = Math.max(0, cum - prev);
+      prev = cum;
+      return diff;
+    });
+  }
+
+  const perOver = Math.max(4, Math.round(fallbackTotal / Math.max(1, oversCount)));
+  return Array.from({ length: oversCount }, (_, idx) => {
+    const wave = ((idx * 3) % 7) - 3;
+    return Math.max(1, perOver + wave);
+  });
+}
+
+function ensureManhattanChartOption() {
+  const selectEl = document.getElementById("chart-mode-select");
+  if (!selectEl) return;
+
+  if (!selectEl.querySelector("option[value='manhattan']")) {
+    const opt = document.createElement("option");
+    opt.value = "manhattan";
+    opt.textContent = "Manhattan (Runs/Over)";
+    selectEl.appendChild(opt);
+  }
+}
+
+function renderManhattanChartInProgressBox() {
+  ensureManhattanChartOption();
+  const selectEl = document.getElementById("chart-mode-select");
+  const chartBox = document.getElementById("game-progress-chart");
+  if (!selectEl || !chartBox || selectEl.value !== "manhattan") return;
+
+  const activeMatch = typeof getActiveMatch === "function" ? getActiveMatch() : null;
+  const oversCount = Array.isArray(activeMatch?.oversAxis) && activeMatch.oversAxis.length
+    ? activeMatch.oversAxis.length
+    : 20;
+
+  const runsA = computePerOverRunsFromWorm(activeMatch?.teamAWorm, 178, oversCount);
+  const runsB = computePerOverRunsFromWorm(activeMatch?.teamBWorm, 166, oversCount);
+  const peakRuns = Math.max(6, ...runsA, ...runsB);
+
+  const codeA = activeMatch?.teamA?.code || "TM A";
+  const codeB = activeMatch?.teamB?.code || "TM B";
+
+  const colsHtml = Array.from({ length: oversCount }, (_, idx) => {
+    const rA = runsA[idx] ?? 0;
+    const rB = runsB[idx] ?? 0;
+    const hA = Math.max(4, Math.min(100, Math.round((rA / peakRuns) * 100)));
+    const hB = Math.max(4, Math.min(100, Math.round((rB / peakRuns) * 100)));
+
+    return `
+      <div class="manhattan-col" title="Over ${idx + 1}: ${escapeHtml(codeA)} ${rA} runs | ${escapeHtml(codeB)} ${rB} runs">
+        <div class="manhattan-bar-pair">
+          <div class="manhattan-bar-a" style="height:${hA}%;"></div>
+          <div class="manhattan-bar-b" style="height:${hB}%;"></div>
+        </div>
+        <span class="manhattan-over-label">${idx + 1}</span>
+      </div>
+    `;
+  }).join("");
+
+  chartBox.innerHTML = `
+    <div class="manhattan-chart-box">
+      <div class="manhattan-legend">
+        <span><strong style="color:var(--accent);">${escapeHtml(codeA)}</strong> (Peak: ${Math.max(...runsA)}/ov)</span>
+        <span><strong style="color:var(--accent-2);">${escapeHtml(codeB)}</strong> (Peak: ${Math.max(...runsB)}/ov)</span>
+      </div>
+      <div class="manhattan-bars-row">${colsHtml}</div>
+    </div>
+  `;
+}
+
+const _manhattanOrigRenderBroadcast = typeof renderBroadcastMatch === "function" ? renderBroadcastMatch : null;
+if (_manhattanOrigRenderBroadcast) {
+  renderBroadcastMatch = function () {
+    _manhattanOrigRenderBroadcast();
+    ensureManhattanChartOption();
+    renderManhattanChartInProgressBox();
+  };
+}
+
+document.addEventListener("change", (event) => {
+  if (event?.target?.id === "chart-mode-select") {
+    if (event.target.value === "manhattan") {
+      renderManhattanChartInProgressBox();
+    } else if (typeof renderBroadcastMatch === "function") {
+      renderBroadcastMatch();
+    }
+  }
+});
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    ensureManhattanChartOption();
+    renderManhattanChartInProgressBox();
+  });
+} else {
+  ensureManhattanChartOption();
+  renderManhattanChartInProgressBox();
+}
