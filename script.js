@@ -134,6 +134,8 @@ const SAMPLE_PLAYERS = [
   }
 ];
 
+const DEFAULT_WATCHLIST_TEAMS = ["IND", "SRH", "AUS", "RSA", "KUW"];
+
 let liveMatchesFeed = [];
 let historyMatchesFeed = [];
 let historyOffset = 0;
@@ -146,6 +148,17 @@ let fullScorecardExpanded = true;
 let activeMatchFilter = "ALL";
 let activeHistoryFilter = "ALL";
 let searchTerm = "";
+let compareLeftId = "";
+let compareRightId = "";
+
+let pinnedTeams = (() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("creaseline_pinned_teams") || "null");
+    return Array.isArray(saved) ? saved : ["IND", "SRH"];
+  } catch {
+    return ["IND", "SRH"];
+  }
+})();
 
 function escapeHtml(val) {
   return String(val ?? "")
@@ -173,6 +186,35 @@ function setCached(key, data) {
   } catch {
     // Ignore storage quota errors
   }
+}
+
+function savePinnedTeams() {
+  try {
+    localStorage.setItem("creaseline_pinned_teams", JSON.stringify(pinnedTeams));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function togglePinTeam(code) {
+  const upper = String(code || "").toUpperCase();
+  if (!upper) return;
+  if (pinnedTeams.includes(upper)) {
+    pinnedTeams = pinnedTeams.filter((t) => t !== upper);
+  } else {
+    pinnedTeams.push(upper);
+  }
+  savePinnedTeams();
+  renderBroadcastMatch();
+  renderMatchesGrid();
+}
+
+function sortMatchesByWatchlist(list) {
+  return [...list].sort((a, b) => {
+    const aPin = pinnedTeams.includes(a.teamA?.code) || pinnedTeams.includes(a.teamB?.code) ? 1 : 0;
+    const bPin = pinnedTeams.includes(b.teamA?.code) || pinnedTeams.includes(b.teamB?.code) ? 1 : 0;
+    return bPin - aPin;
+  });
 }
 
 async function fetchCricApi(endpoint, params = {}, cacheTtlMs = 0) {
@@ -300,11 +342,48 @@ function getMatchesPool() {
   return liveMatchesFeed;
 }
 
+function getComparableMatches() {
+  const map = new Map();
+  [...getMatchesPool(), ...historyMatchesFeed, ...SAMPLE_MATCHES].forEach((m) => {
+    if (m && m.id && !map.has(m.id)) {
+      map.set(m.id, m);
+    }
+  });
+  return [...map.values()];
+}
+
 function updateClock() {
   const clockEl = document.getElementById("clock-display");
   if (!clockEl) return;
   const now = new Date();
   clockEl.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+}
+
+function renderQuotaStatusBanner(noticeText = "") {
+  const bannerTarget = document.getElementById("match-banner");
+  if (!bannerTarget) return;
+
+  let alertEl = document.getElementById("quota-alert-banner");
+  if (!noticeText) {
+    if (alertEl) alertEl.remove();
+    return;
+  }
+
+  if (!alertEl) {
+    alertEl = document.createElement("div");
+    alertEl.id = "quota-alert-banner";
+    alertEl.className = "quota-alert-banner";
+    bannerTarget.parentNode.insertBefore(alertEl, bannerTarget);
+  }
+
+  alertEl.innerHTML = `
+    <div>
+      <strong>Feed Status:</strong> ${escapeHtml(noticeText)} — Showing cached &amp; recent fixtures (0 extra API hits).
+    </div>
+    <button type="button" class="match-pill" onclick="MAINTENANCE_MODE=false; updateStatusBadge(); loadLiveApiData();">
+      Retry Live Feed
+    </button>
+  `;
 }
 
 function updateStatusBadge(customLabel = "") {
@@ -316,10 +395,17 @@ function updateStatusBadge(customLabel = "") {
     pill.textContent = customLabel || "● Maintenance (0 API Hits)";
     pill.className = "status-pill status-sim";
     if (btn) btn.textContent = "Switch to Live API Mode";
+    renderQuotaStatusBanner("");
   } else {
-    pill.textContent = customLabel || "● Live API Enabled";
+    const label = customLabel || "● Live API Enabled";
+    pill.textContent = label;
     pill.className = "status-pill status-live";
     if (btn) btn.textContent = "Enable Maintenance Mode";
+    if (label.includes("API Notice")) {
+      renderQuotaStatusBanner(label.replace(/^●\s*/, ""));
+    } else {
+      renderQuotaStatusBanner("");
+    }
   }
 }
 
@@ -350,11 +436,47 @@ function matchesSearchQuery(match, query) {
   return haystack.includes(query);
 }
 
+function renderWatchlistBar() {
+  const selectorBar = document.getElementById("match-selector-bar");
+  if (!selectorBar) return;
+
+  let watchWrap = document.getElementById("watchlist-bar");
+  if (!watchWrap) {
+    watchWrap = document.createElement("div");
+    watchWrap.id = "watchlist-bar";
+    watchWrap.className = "watchlist-bar";
+    selectorBar.parentNode.insertBefore(watchWrap, selectorBar);
+  }
+
+  const dynamicCodes = getMatchesPool().flatMap((m) => [m.teamA?.code, m.teamB?.code]).filter(Boolean);
+  const allCodes = [...new Set([...DEFAULT_WATCHLIST_TEAMS, ...dynamicCodes])].slice(0, 10);
+
+  watchWrap.innerHTML = `
+    <span class="muted-text" style="font-size:12px;">Watchlist:</span>
+    ${allCodes
+      .map((code) => {
+        const isPinned = pinnedTeams.includes(code);
+        return `
+          <button
+            type="button"
+            class="watch-chip ${isPinned ? "pinned" : ""}"
+            onclick="togglePinTeam('${escapeHtml(code)}')"
+            title="Pin or unpin ${escapeHtml(code)} matches"
+          >
+            <span>${isPinned ? "★" : "☆"}</span>
+            <span>${escapeHtml(code)}</span>
+          </button>
+        `;
+      })
+      .join("")}
+  `;
+}
+
 function renderMatchSelector() {
   const bar = document.getElementById("match-selector-bar");
   if (!bar) return;
 
-  const pool = getMatchesPool();
+  const pool = sortMatchesByWatchlist(getMatchesPool());
   const filtered = pool.filter((m) => matchesSearchQuery(m, searchTerm));
   const list = filtered.length > 0 ? filtered : pool;
 
@@ -363,17 +485,18 @@ function renderMatchSelector() {
   }
 
   bar.innerHTML = list
-    .map(
-      (m) => `
-      <button
-        type="button"
-        class="match-pill ${m.id === selectedMatchId ? "active" : ""}"
-        onclick="selectMatch('${escapeHtml(m.id)}')"
-      >
-        ${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)} • ${escapeHtml(m.status)}
-      </button>
-    `
-    )
+    .map((m) => {
+      const starred = pinnedTeams.includes(m.teamA.code) || pinnedTeams.includes(m.teamB.code);
+      return `
+        <button
+          type="button"
+          class="match-pill ${m.id === selectedMatchId ? "active" : ""}"
+          onclick="selectMatch('${escapeHtml(m.id)}')"
+        >
+          ${starred ? "★ " : ""}${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)} • ${escapeHtml(m.status)}
+        </button>
+      `;
+    })
     .join("");
 }
 
@@ -448,7 +571,164 @@ async function hydrateMatchScorecard(matchObj) {
   }));
 }
 
+function renderChaseSimulator(matchObj) {
+  const scoreCard = document.getElementById("score-summary-card");
+  if (!scoreCard) return;
+
+  let simCard = document.getElementById("sim-widget-card");
+  if (!simCard) {
+    simCard = document.createElement("div");
+    simCard.id = "sim-widget-card";
+    simCard.className = "sim-widget-card";
+    scoreCard.insertAdjacentElement("afterend", simCard);
+  }
+
+  const parsedTarget = parseInt((matchObj?.teamB?.score?.match(/\d+/) || ["175"])[0], 10) + 1;
+  const parsedCurrent = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["110"])[0], 10);
+  const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 13.0;
+  const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
+
+  simCard.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <strong style="font-size:13px;color:var(--accent);">Chase &amp; Run-Rate Simulator</strong>
+      <span class="muted-text" style="font-size:11px;">${escapeHtml(matchObj?.teamA?.code || "TEAM")} • ${maxOvers} Ov</span>
+    </div>
+    <div class="sim-grid">
+      <div class="sim-field">
+        <label for="sim-target">Target Runs</label>
+        <input id="sim-target" type="number" min="1" value="${parsedTarget}" oninput="recalcChaseSimulator()" />
+      </div>
+      <div class="sim-field">
+        <label for="sim-score">Current Score</label>
+        <input id="sim-score" type="number" min="0" value="${parsedCurrent}" oninput="recalcChaseSimulator()" />
+      </div>
+      <div class="sim-field">
+        <label for="sim-overs">Overs Bowled</label>
+        <input id="sim-overs" type="number" step="0.1" min="0" max="${maxOvers}" value="${Math.min(maxOvers, parsedOvers)}" oninput="recalcChaseSimulator()" />
+      </div>
+      <div class="sim-field">
+        <label for="sim-max-overs">Total Overs</label>
+        <input id="sim-max-overs" type="number" min="1" max="50" value="${maxOvers}" oninput="recalcChaseSimulator()" />
+      </div>
+    </div>
+    <div id="sim-output-strip" class="sim-output-strip"></div>
+  `;
+
+  recalcChaseSimulator();
+}
+
+function recalcChaseSimulator() {
+  const out = document.getElementById("sim-output-strip");
+  if (!out) return;
+
+  const target = Number(document.getElementById("sim-target")?.value || 0);
+  const score = Number(document.getElementById("sim-score")?.value || 0);
+  const ovInput = Number(document.getElementById("sim-overs")?.value || 0);
+  const maxOv = Math.max(1, Number(document.getElementById("sim-max-overs")?.value || 20));
+
+  const wholeOv = Math.floor(ovInput);
+  const ballsPart = Math.min(5, Math.round((ovInput - wholeOv) * 10));
+  const ballsBowled = wholeOv * 6 + ballsPart;
+  const totalBalls = maxOv * 6;
+  const ballsLeft = Math.max(0, totalBalls - ballsBowled);
+  const runsNeeded = Math.max(0, target - score);
+
+  const crr = ballsBowled > 0 ? ((score * 6) / ballsBowled).toFixed(2) : "0.00";
+  const rrr = ballsLeft > 0 ? ((runsNeeded * 6) / ballsLeft).toFixed(2) : runsNeeded === 0 ? "0.00" : "∞";
+  const projected = ballsBowled > 0 ? Math.round((score * totalBalls) / ballsBowled) : 0;
+
+  out.innerHTML = `
+    <span>Need: <strong>${runsNeeded} runs</strong> in <strong>${ballsLeft} balls</strong></span>
+    <span>CRR: <strong>${crr}</strong></span>
+    <span>RRR: <strong style="color:var(--accent);">${rrr}</strong></span>
+    <span>Projected: <strong>${projected}</strong></span>
+  `;
+}
+
+function summarizeRunsAndOvers(m) {
+  const aRuns = parseInt((m?.teamA?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
+  const bRuns = parseInt((m?.teamB?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
+  const totalRuns = aRuns + bRuns;
+  const ovA = parseFloat(m?.teamA?.overs) || 0;
+  const ovB = parseFloat(m?.teamB?.overs) || 0;
+  const totalOv = ovA + ovB;
+  const combinedRr = totalOv > 0 ? (totalRuns / totalOv).toFixed(2) : "—";
+  return { aRuns, bRuns, totalRuns, combinedRr };
+}
+
+function renderMatchComparison() {
+  const anchor = document.getElementById("full-scorecard-box") || document.getElementById("score-summary-card");
+  if (!anchor) return;
+
+  const pool = getComparableMatches();
+  if (pool.length === 0) return;
+
+  if (!compareLeftId || !pool.some((m) => m.id === compareLeftId)) {
+    compareLeftId = selectedMatchId || pool[0].id;
+  }
+  if (!compareRightId || !pool.some((m) => m.id === compareRightId)) {
+    compareRightId = (pool.find((m) => m.id !== compareLeftId) || pool[0]).id;
+  }
+
+  let card = document.getElementById("compare-section-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "compare-section-card";
+    card.className = "compare-section-card";
+    anchor.insertAdjacentElement("afterend", card);
+  }
+
+  const leftMatch = pool.find((m) => m.id === compareLeftId) || pool[0];
+  const rightMatch = pool.find((m) => m.id === compareRightId) || pool[pool.length - 1];
+
+  const optionsHtml = (selectedId) =>
+    pool
+      .map(
+        (m) =>
+          `<option value="${escapeHtml(m.id)}" ${m.id === selectedId ? "selected" : ""}>${escapeHtml(
+            `${m.teamA.code} vs ${m.teamB.code} (${m.format || "T20"} • ${m.date || m.status})`
+          )}</option>`
+      )
+      .join("");
+
+  const renderCol = (m, label) => {
+    const stats = summarizeRunsAndOvers(m);
+    return `
+      <div class="compare-col">
+        <div class="muted-text" style="font-size:11px;">${escapeHtml(label)} • ${escapeHtml(m.format || "T20")}</div>
+        <div style="font-weight:700;font-size:14px;margin:4px 0;">${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)}</div>
+        <div style="font-size:12px;color:var(--accent);margin-bottom:8px;">${escapeHtml(m.series)}</div>
+        <div class="compare-row"><span>${escapeHtml(m.teamA.code)} Score</span><strong>${escapeHtml(m.teamA.score)} (${escapeHtml(m.teamA.overs)})</strong></div>
+        <div class="compare-row"><span>${escapeHtml(m.teamB.code)} Score</span><strong>${escapeHtml(m.teamB.score)} (${escapeHtml(m.teamB.overs)})</strong></div>
+        <div class="compare-row"><span>Combined Runs</span><strong>${stats.totalRuns}</strong></div>
+        <div class="compare-row"><span>Combined RR</span><strong>${stats.combinedRr}</strong></div>
+        <div class="compare-row"><span>Outcome / Status</span><strong>${escapeHtml(m.targetLine || m.status)}</strong></div>
+      </div>
+    `;
+  };
+
+  card.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+      <strong style="font-size:13px;color:var(--accent);">Side-by-Side Match Comparison</strong>
+      <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+    </div>
+    <div class="compare-controls">
+      <select id="compare-left-select" class="compare-select" onchange="compareLeftId=this.value; renderMatchComparison();">
+        ${optionsHtml(leftMatch.id)}
+      </select>
+      <select id="compare-right-select" class="compare-select" onchange="compareRightId=this.value; renderMatchComparison();">
+        ${optionsHtml(rightMatch.id)}
+      </select>
+    </div>
+    <div class="compare-grid">
+      ${renderCol(leftMatch, "Fixture A")}
+      ${renderCol(rightMatch, "Fixture B")}
+    </div>
+  `;
+}
+
 function renderBroadcastMatch() {
+  renderWatchlistBar();
   renderMatchSelector();
   const m = getActiveMatch();
 
@@ -481,6 +761,8 @@ function renderBroadcastMatch() {
       <span>RRR: <strong>${escapeHtml(m.rrr)}</strong></span>
     </div>
   `;
+
+  renderChaseSimulator(m);
 
   const batterRows = (m.batters || []).length
     ? m.batters
@@ -527,6 +809,7 @@ function renderBroadcastMatch() {
   renderCommentary(m);
   renderHighlights(m);
   renderFullScorecard(m);
+  renderMatchComparison();
 }
 
 function renderGameProgressChart(m) {
@@ -758,7 +1041,7 @@ function renderMatchesGrid() {
   const matchesGrid = document.getElementById("matches-grid");
   if (!matchesGrid) return;
 
-  const filtered = getMatchesPool().filter((m) => {
+  const filtered = sortMatchesByWatchlist(getMatchesPool()).filter((m) => {
     const statusOk = activeMatchFilter === "ALL" || m.status === activeMatchFilter;
     return statusOk && matchesSearchQuery(m, searchTerm);
   });
@@ -769,15 +1052,16 @@ function renderMatchesGrid() {
   }
 
   matchesGrid.innerHTML = filtered
-    .map(
-      (m) => `
-      <div class="match-card" onclick="switchSection('analysis-view'); selectMatch('${escapeHtml(m.id)}');">
-        <div class="muted-text">${escapeHtml(m.series)} • ${escapeHtml(m.status)}</div>
-        <div style="font-weight:700;margin-top:6px;">${escapeHtml(m.teamA.code)} ${escapeHtml(m.teamA.score)} vs ${escapeHtml(m.teamB.code)} ${escapeHtml(m.teamB.score)}</div>
-        <div style="font-size:12px;color:var(--accent);margin-top:6px;">${escapeHtml(m.targetLine)}</div>
-      </div>
-    `
-    )
+    .map((m) => {
+      const starred = pinnedTeams.includes(m.teamA.code) || pinnedTeams.includes(m.teamB.code);
+      return `
+        <div class="match-card" onclick="switchSection('analysis-view'); selectMatch('${escapeHtml(m.id)}');">
+          <div class="muted-text">${starred ? "★ " : ""}${escapeHtml(m.series)} • ${escapeHtml(m.status)}</div>
+          <div style="font-weight:700;margin-top:6px;">${escapeHtml(m.teamA.code)} ${escapeHtml(m.teamA.score)} vs ${escapeHtml(m.teamB.code)} ${escapeHtml(m.teamB.score)}</div>
+          <div style="font-size:12px;color:var(--accent);margin-top:6px;">${escapeHtml(m.targetLine)}</div>
+        </div>
+      `;
+    })
     .join("");
 }
 
@@ -1304,234 +1588,7 @@ document.addEventListener("DOMContentLoaded", () => {
       activeHistoryFilter = btn.getAttribute("data-hfilter") || "ALL";
       renderHistoryGrid();
     });
-  });// =========================================================
-// ZERO-API-HIT UPGRADES: WATCHLIST, QUOTA BANNER & SIMULATOR
-// =========================================================
-
-const DEFAULT_WATCHLIST_TEAMS = ["IND", "SRH", "AUS", "RSA", "KUW"];
-let pinnedTeams = (() => {
-  try {
-    const saved = JSON.parse(localStorage.getItem("creaseline_pinned_teams") || "null");
-    return Array.isArray(saved) ? saved : ["IND", "SRH"];
-  } catch {
-    return ["IND", "SRH"];
-  }
-})();
-
-function savePinnedTeams() {
-  try {
-    localStorage.setItem("creaseline_pinned_teams", JSON.stringify(pinnedTeams));
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function togglePinTeam(code) {
-  const upper = String(code || "").toUpperCase();
-  if (!upper) return;
-  if (pinnedTeams.includes(upper)) {
-    pinnedTeams = pinnedTeams.filter((t) => t !== upper);
-  } else {
-    pinnedTeams.push(upper);
-  }
-  savePinnedTeams();
-  renderBroadcastMatch();
-  renderMatchesGrid();
-}
-
-function sortMatchesByWatchlist(list) {
-  return [...list].sort((a, b) => {
-    const aPin = pinnedTeams.includes(a.teamA?.code) || pinnedTeams.includes(a.teamB?.code) ? 1 : 0;
-    const bPin = pinnedTeams.includes(b.teamA?.code) || pinnedTeams.includes(b.teamB?.code) ? 1 : 0;
-    return bPin - aPin;
   });
-}
-
-function renderWatchlistBar() {
-  const selectorBar = document.getElementById("match-selector-bar");
-  if (!selectorBar) return;
-
-  let watchWrap = document.getElementById("watchlist-bar");
-  if (!watchWrap) {
-    watchWrap = document.createElement("div");
-    watchWrap.id = "watchlist-bar";
-    watchWrap.className = "watchlist-bar";
-    selectorBar.parentNode.insertBefore(watchWrap, selectorBar);
-  }
-
-  const dynamicCodes = getMatchesPool().flatMap((m) => [m.teamA?.code, m.teamB?.code]).filter(Boolean);
-  const allCodes = [...new Set([...DEFAULT_WATCHLIST_TEAMS, ...dynamicCodes])].slice(0, 10);
-
-  watchWrap.innerHTML = `
-    <span class="muted-text" style="font-size:12px;">★ Watchlist:</span>
-    ${allCodes
-      .map((code) => {
-        const isPinned = pinnedTeams.includes(code);
-        return `
-          <button
-            type="button"
-            class="watch-chip ${isPinned ? "pinned" : ""}"
-            onclick="togglePinTeam('${escapeHtml(code)}')"
-            title="Pin or unpin ${escapeHtml(code)} matches"
-          >
-            ${isPinned ? "★" : "☆"} ${escapeHtml(code)}
-          </button>
-        `;
-      })
-      .join("")}
-  `;
-}
-
-function renderQuotaStatusBanner(noticeText = "") {
-  const bannerTarget = document.getElementById("match-banner");
-  if (!bannerTarget) return;
-
-  let alertEl = document.getElementById("quota-alert-banner");
-  if (!noticeText) {
-    if (alertEl) alertEl.remove();
-    return;
-  }
-
-  if (!alertEl) {
-    alertEl = document.createElement("div");
-    alertEl.id = "quota-alert-banner";
-    alertEl.className = "quota-alert-banner";
-    bannerTarget.parentNode.insertBefore(alertEl, bannerTarget);
-  }
-
-  alertEl.innerHTML = `
-    <div>
-      <strong>Feed Status:</strong> ${escapeHtml(noticeText)} — Showing cached &amp; recent fixtures (0 extra API hits).
-    </div>
-    <button type="button" class="match-pill" onclick="MAINTENANCE_MODE=false; updateStatusBadge(); loadLiveApiData();">
-      Retry Live Feed
-    </button>
-  `;
-}
-
-function renderChaseSimulator(matchObj) {
-  const scoreCard = document.getElementById("score-summary-card");
-  if (!scoreCard) return;
-
-  let simCard = document.getElementById("sim-widget-card");
-  if (!simCard) {
-    simCard = document.createElement("div");
-    simCard.id = "sim-widget-card";
-    simCard.className = "sim-widget-card";
-    scoreCard.insertAdjacentElement("afterend", simCard);
-  }
-
-  const parsedTarget = parseInt((matchObj?.teamB?.score?.match(/\d+/) || ["175"])[0], 10) + 1;
-  const parsedCurrent = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["110"])[0], 10);
-  const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 13.0;
-  const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
-
-  simCard.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <strong style="font-size:13px;color:var(--accent);">Chase &amp; Run-Rate Simulator (Offline)</strong>
-      <span class="muted-text" style="font-size:11px;">${escapeHtml(matchObj?.teamA?.code || "TEAM")} • ${maxOvers} Ov Format</span>
-    </div>
-    <div class="sim-grid">
-      <div class="sim-field">
-        <label for="sim-target">Target Runs</label>
-        <input id="sim-target" type="number" min="1" value="${parsedTarget}" oninput="recalcChaseSimulator()" />
-      </div>
-      <div class="sim-field">
-        <label for="sim-score">Current Score</label>
-        <input id="sim-score" type="number" min="0" value="${parsedCurrent}" oninput="recalcChaseSimulator()" />
-      </div>
-      <div class="sim-field">
-        <label for="sim-overs">Overs Bowled</label>
-        <input id="sim-overs" type="number" step="0.1" min="0" max="${maxOvers}" value="${Math.min(maxOvers, parsedOvers)}" oninput="recalcChaseSimulator()" />
-      </div>
-      <div class="sim-field">
-        <label for="sim-max-overs">Total Overs</label>
-        <input id="sim-max-overs" type="number" min="1" max="50" value="${maxOvers}" oninput="recalcChaseSimulator()" />
-      </div>
-    </div>
-    <div id="sim-output-strip" class="sim-output-strip"></div>
-  `;
-
-  recalcChaseSimulator();
-}
-
-function recalcChaseSimulator() {
-  const out = document.getElementById("sim-output-strip");
-  if (!out) return;
-
-  const target = Number(document.getElementById("sim-target")?.value || 0);
-  const score = Number(document.getElementById("sim-score")?.value || 0);
-  const ovInput = Number(document.getElementById("sim-overs")?.value || 0);
-  const maxOv = Math.max(1, Number(document.getElementById("sim-max-overs")?.value || 20));
-
-  const wholeOv = Math.floor(ovInput);
-  const ballsPart = Math.min(5, Math.round((ovInput - wholeOv) * 10));
-  const ballsBowled = wholeOv * 6 + ballsPart;
-  const totalBalls = maxOv * 6;
-  const ballsLeft = Math.max(0, totalBalls - ballsBowled);
-  const runsNeeded = Math.max(0, target - score);
-
-  const crr = ballsBowled > 0 ? ((score * 6) / ballsBowled).toFixed(2) : "0.00";
-  const rrr = ballsLeft > 0 ? ((runsNeeded * 6) / ballsLeft).toFixed(2) : runsNeeded === 0 ? "0.00" : "∞";
-  const projected = ballsBowled > 0 ? Math.round((score * totalBalls) / ballsBowled) : 0;
-
-  out.innerHTML = `
-    <span>Need: <strong>${runsNeeded} runs</strong> in <strong>${ballsLeft} balls</strong></span>
-    <span>CRR: <strong>${crr}</strong></span>
-    <span>RRR: <strong style="color:var(--accent);">${rrr}</strong></span>
-    <span>Projected: <strong>${projected}</strong></span>
-  `;
-}
-
-// Wrap existing functions seamlessly so watchlist, quota banner, and simulator render automatically
-const _origRenderBroadcastMatch = renderBroadcastMatch;
-renderBroadcastMatch = function () {
-  _origRenderBroadcastMatch();
-  renderWatchlistBar();
-  renderChaseSimulator(getActiveMatch());
-};
-
-const _origRenderMatchSelector = renderMatchSelector;
-renderMatchSelector = function () {
-  const bar = document.getElementById("match-selector-bar");
-  if (!bar) return _origRenderMatchSelector();
-
-  const pool = sortMatchesByWatchlist(getMatchesPool());
-  const filtered = pool.filter((m) => matchesSearchQuery(m, searchTerm));
-  const list = filtered.length > 0 ? filtered : pool;
-
-  if (!filtered.some((m) => m.id === selectedMatchId) && list[0]) {
-    selectedMatchId = list[0].id;
-  }
-
-  bar.innerHTML = list
-    .map((m) => {
-      const starred = pinnedTeams.includes(m.teamA.code) || pinnedTeams.includes(m.teamB.code);
-      return `
-        <button
-          type="button"
-          class="match-pill ${m.id === selectedMatchId ? "active" : ""}"
-          onclick="selectMatch('${escapeHtml(m.id)}')"
-        >
-          ${starred ? "★ " : ""}${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)} • ${escapeHtml(m.status)}
-        </button>
-      `;
-    })
-    .join("");
-};
-
-const _origUpdateStatusBadge = updateStatusBadge;
-updateStatusBadge = function (customLabel = "") {
-  _origUpdateStatusBadge(customLabel);
-  if (customLabel.includes("API Notice")) {
-    renderQuotaStatusBanner(customLabel.replace(/^●\s*/, ""));
-  } else {
-    renderQuotaStatusBanner("");
-  }
-};
-
-// Initialize new widgets on current screen immediately
-renderBroadcastMatch();
 
   document.getElementById("load-history-btn")?.addEventListener("click", () => {
     loadHistoryArchive(false);
