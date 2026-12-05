@@ -3861,3 +3861,157 @@ if (document.readyState === "loading") {
   initMobileBottomNav();
   mountIplTabContent();
 }
+// =========================================================
+// BUILT-IN POST NEWS FORM IN IPL HUB (LOCALSTORAGE, 0 HITS)
+// =========================================================
+
+const CUSTOM_NEWS_STORAGE_KEY = "creaseline_custom_news";
+
+function loadCustomNewsPosts() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(CUSTOM_NEWS_STORAGE_KEY) || "[]");
+    return Array.isArray(raw) ? raw : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCustomNewsPosts(list) {
+  try {
+    localStorage.setItem(CUSTOM_NEWS_STORAGE_KEY, JSON.stringify(list.slice(0, 25)));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function publishNewsFromForm() {
+  const tagInput = document.getElementById("news-tag-input");
+  const headlineInput = document.getElementById("news-headline-input");
+  const summaryInput = document.getElementById("news-summary-input");
+
+  const headline = String(headlineInput?.value || "").trim();
+  const summary = String(summaryInput?.value || "").trim();
+  const tag = String(tagInput?.value || "").trim() || "GAUTAM GAMBHIR";
+
+  if (!headline) {
+    if (headlineInput) headlineInput.focus();
+    return;
+  }
+
+  const newPost = {
+    id: `post-${Date.now()}`,
+    date: new Date().toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" }),
+    tag: tag.toUpperCase(),
+    headline,
+    summary: summary || "Published directly in CreaseLine IPL Hub.",
+    isCustom: true
+  };
+
+  const currentCustom = loadCustomNewsPosts();
+  currentCustom.unshift(newPost);
+  saveCustomNewsPosts(currentCustom);
+
+  if (headlineInput) headlineInput.value = "";
+  if (summaryInput) summaryInput.value = "";
+
+  if (typeof renderIplTeamsAndNewsHub === "function") {
+    renderIplTeamsAndNewsHub();
+  }
+  if (typeof mountIplTabContent === "function") {
+    mountIplTabContent();
+  }
+}
+
+function deleteCustomNewsPost(postId) {
+  const updated = loadCustomNewsPosts().filter((item) => item.id !== postId);
+  saveCustomNewsPosts(updated);
+
+  if (typeof renderIplTeamsAndNewsHub === "function") {
+    renderIplTeamsAndNewsHub();
+  }
+  if (typeof mountIplTabContent === "function") {
+    mountIplTabContent();
+  }
+}
+
+const _composerOrigRenderNewsHub = typeof renderIplTeamsAndNewsHub === "function" ? renderIplTeamsAndNewsHub : null;
+if (_composerOrigRenderNewsHub) {
+  renderIplTeamsAndNewsHub = function () {
+    _composerOrigRenderNewsHub();
+
+    const hub = document.getElementById("ipl-teams-news-hub");
+    const newsList = hub?.querySelector(".ipl-news-list");
+    if (!hub || !newsList) return;
+
+    const customPosts = loadCustomNewsPosts();
+    const baseItems = typeof LATEST_IPL_NEWS !== "undefined" && Array.isArray(LATEST_IPL_NEWS) ? LATEST_IPL_NEWS : [];
+
+    let composer = document.getElementById("ipl-news-composer");
+    if (!composer) {
+      composer = document.createElement("div");
+      composer.id = "ipl-news-composer";
+      composer.className = "news-composer-box";
+      newsList.parentNode.insertBefore(composer, newsList);
+    }
+
+    composer.innerHTML = `
+      <strong style="font-size:12px;color:var(--accent);">Post News Directly</strong>
+      <div class="news-composer-grid">
+        <input
+          id="news-tag-input"
+          class="news-composer-input"
+          type="text"
+          value="GAUTAM GAMBHIR"
+          placeholder="Tag (e.g. GAUTAM GAMBHIR, IPL 2027)"
+        />
+        <input
+          id="news-headline-input"
+          class="news-composer-input"
+          type="text"
+          placeholder="Write news headline (e.g. Gautam Gambhir on squad roles)..."
+          onkeydown="if(event.key==='Enter'){event.preventDefault();publishNewsFromForm();}"
+        />
+      </div>
+      <textarea
+        id="news-summary-input"
+        class="news-composer-textarea"
+        placeholder="Write your news summary or tactical notes..."
+      ></textarea>
+      <div class="news-composer-actions">
+        <span class="muted-text">Saved in browser localStorage • 0 API Hits</span>
+        <button type="button" class="match-pill active" onclick="publishNewsFromForm()">Publish News</button>
+      </div>
+    `;
+
+    const combined = [
+      ...customPosts,
+      ...baseItems.filter((b) => !customPosts.some((c) => c.headline === b.headline))
+    ];
+
+    newsList.innerHTML = combined
+      .map(
+        (item) => `
+        <div class="ipl-news-item">
+          <div class="news-item-top">
+            <span class="ipl-news-meta">${escapeHtml(item.tag)} • ${escapeHtml(item.date)}</span>
+            ${
+              item.isCustom && item.id
+                ? `<button type="button" class="compare-swap-btn" onclick="deleteCustomNewsPost('${escapeHtml(item.id)}')">Delete</button>`
+                : ""
+            }
+          </div>
+          <div style="font-weight:700;margin-bottom:3px;">${escapeHtml(item.headline)}</div>
+          <div class="muted-text">${escapeHtml(item.summary)}</div>
+        </div>
+      `
+      )
+      .join("");
+  };
+}
+
+if (document.getElementById("ipl-teams-news-hub") || document.getElementById("nrr-sim-card")) {
+  renderIplTeamsAndNewsHub();
+  if (typeof mountIplTabContent === "function") {
+    mountIplTabContent();
+  }
+}
