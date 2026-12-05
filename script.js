@@ -30,9 +30,9 @@ const SAMPLE_MATCHES = [
     rrr: "3.60",
     batters: [],
     bowlers: [],
-    oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
-    teamAWorm: Array(20).fill(null),
-    teamBWorm: Array(20).fill(null),
+    oversAxis: Array.from({ length: 50 }, (_, i) => i + 1),
+    teamAWorm: Array(50).fill(null),
+    teamBWorm: Array(50).fill(null),
     recentBalls: [],
     commentary: [
       { over: "40.1", text: "Kuwait chased 174 in 40.1 overs to defeat Canada by 3 wickets in Kathmandu." }
@@ -56,9 +56,9 @@ const SAMPLE_MATCHES = [
     rrr: "5.90",
     batters: [],
     bowlers: [],
-    oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
-    teamAWorm: Array(20).fill(null),
-    teamBWorm: Array(20).fill(null),
+    oversAxis: Array.from({ length: 50 }, (_, i) => i + 1),
+    teamAWorm: Array(50).fill(null),
+    teamBWorm: Array(50).fill(null),
     recentBalls: [],
     commentary: [
       { over: "39.4", text: "South Africa posted 357/8 and bowled Bangladesh out for 234 to win by 123 runs." }
@@ -136,6 +136,12 @@ const SAMPLE_PLAYERS = [
 
 const DEFAULT_WATCHLIST_TEAMS = ["IND", "SRH", "AUS", "RSA", "KUW"];
 
+const CREASELINE_THEMES = {
+  cyan: { label: "Cyan Broadcast", accent: "#38bdf8", accent2: "#f59e0b" },
+  emerald: { label: "Stadium Emerald", accent: "#34d399", accent2: "#fbbf24" },
+  gold: { label: "Sunset Gold", accent: "#fbbf24", accent2: "#38bdf8" }
+};
+
 let liveMatchesFeed = [];
 let historyMatchesFeed = [];
 let historyOffset = 0;
@@ -150,6 +156,12 @@ let activeHistoryFilter = "ALL";
 let searchTerm = "";
 let compareLeftId = "";
 let compareRightId = "";
+let activeSimTab = "chase";
+let p2pLeftName = SAMPLE_PLAYERS[0]?.name || "Virat Kohli";
+let p2pRightName = SAMPLE_PLAYERS[1]?.name || "Rohit Sharma";
+let activeThemeKey = localStorage.getItem("creaseline_theme") || "cyan";
+let customOverBalls = [];
+let deferredPwaPrompt = null;
 
 let pinnedTeams = (() => {
   try {
@@ -159,6 +171,13 @@ let pinnedTeams = (() => {
     return ["IND", "SRH"];
   }
 })();
+
+let simStandingsData = [
+  { team: "India", p: 5, w: 4, l: 1, nrr: 1.24, pts: 8 },
+  { team: "Australia", p: 5, w: 3, l: 2, nrr: 0.81, pts: 6 },
+  { team: "England", p: 5, w: 2, l: 3, nrr: -0.32, pts: 4 },
+  { team: "South Africa", p: 5, w: 1, l: 4, nrr: -0.95, pts: 2 }
+];
 
 function escapeHtml(val) {
   return String(val ?? "")
@@ -275,21 +294,46 @@ function buildFallbackWorm(runsText, oversText, isTeamA) {
   const runsMatch = String(runsText || "").match(/(\d+)/);
   const oversMatch = String(oversText || "").match(/(\d+(?:\.\d+)?)/);
   const totalRuns = runsMatch ? Number(runsMatch[1]) : 0;
-  const maxOv = oversMatch ? Math.min(20, Math.max(1, Math.ceil(Number(oversMatch[1])))) : 0;
+  const maxOv = oversMatch ? Math.min(50, Math.max(1, Math.ceil(Number(oversMatch[1])))) : 0;
   const axis = Array.from({ length: 20 }, (_, i) => i + 1);
 
   if (totalRuns <= 0 || maxOv <= 0) {
     return { oversAxis: axis, worm: Array(20).fill(null) };
   }
 
-  const worm = axis.map((ov) => {
-    if (ov > maxOv) return null;
+  const worm = Array.from({ length: maxOv }, (_, idx) => {
+    const ov = idx + 1;
     const ratio = ov / maxOv;
     const wave = isTeamA ? 0.96 : 1.03;
     return Math.min(totalRuns, Math.max(1, Math.round(totalRuns * ratio * wave)));
   });
   worm[maxOv - 1] = totalRuns;
-  return { oversAxis: axis, worm };
+  return { oversAxis: Array.from({ length: maxOv }, (_, i) => i + 1), worm };
+}
+
+function ensureMatchWormData(m) {
+  if (!m) return m;
+  const isOdi = String(m.format || "").toUpperCase() === "ODI";
+  const maxAxisOvers = isOdi ? 50 : 20;
+
+  const hasValidA = Array.isArray(m.teamAWorm) && m.teamAWorm.some((v) => typeof v === "number");
+  const hasValidB = Array.isArray(m.teamBWorm) && m.teamBWorm.some((v) => typeof v === "number");
+
+  if (!hasValidA) {
+    const builtA = buildFallbackWorm(m.teamA?.score, m.teamA?.overs, true);
+    m.teamAWorm = builtA.worm;
+  }
+  if (!hasValidB) {
+    const builtB = buildFallbackWorm(m.teamB?.score, m.teamB?.overs, false);
+    m.teamBWorm = builtB.worm;
+  }
+
+  const targetLen = Math.max(maxAxisOvers, m.teamAWorm?.length || 0, m.teamBWorm?.length || 0);
+  m.oversAxis = Array.from({ length: targetLen }, (_, i) => i + 1);
+  while ((m.teamAWorm?.length || 0) < targetLen) m.teamAWorm.push(null);
+  while ((m.teamBWorm?.length || 0) < targetLen) m.teamBWorm.push(null);
+
+  return m;
 }
 
 function normalizeLiveMatch(m, idx) {
@@ -386,6 +430,66 @@ function renderQuotaStatusBanner(noticeText = "") {
   `;
 }
 
+function syncTopbarModeChip() {
+  const meta = document.querySelector(".topbar-meta") || document.querySelector(".topbar");
+  if (!meta) return;
+
+  let chip = document.getElementById("topbar-mode-chip");
+  if (!chip) {
+    chip = document.createElement("button");
+    chip.id = "topbar-mode-chip";
+    chip.type = "button";
+    chip.className = "topbar-mode-chip";
+    chip.addEventListener("click", () => {
+      MAINTENANCE_MODE = !MAINTENANCE_MODE;
+      updateStatusBadge();
+      renderBroadcastMatch();
+      renderSecondarySections();
+      if (!MAINTENANCE_MODE) loadLiveApiData();
+    });
+    meta.appendChild(chip);
+  }
+
+  if (MAINTENANCE_MODE) {
+    chip.className = "topbar-mode-chip maint";
+    chip.textContent = "● Maintenance (0 Hits)";
+  } else {
+    chip.className = "topbar-mode-chip";
+    chip.textContent = "● Live Mode";
+  }
+}
+
+function applyCreaseLineTheme(key) {
+  const theme = CREASELINE_THEMES[key] || CREASELINE_THEMES.cyan;
+  activeThemeKey = CREASELINE_THEMES[key] ? key : "cyan";
+  document.documentElement.style.setProperty("--accent", theme.accent);
+  document.documentElement.style.setProperty("--accent-2", theme.accent2);
+  try {
+    localStorage.setItem("creaseline_theme", activeThemeKey);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+function renderTopbarThemeSwitcher() {
+  const meta = document.querySelector(".topbar-meta") || document.querySelector(".topbar");
+  if (!meta) return;
+
+  let sel = document.getElementById("theme-select-chip");
+  if (!sel) {
+    sel = document.createElement("select");
+    sel.id = "theme-select-chip";
+    sel.className = "theme-select-chip";
+    sel.setAttribute("aria-label", "Broadcast Theme");
+    sel.innerHTML = Object.entries(CREASELINE_THEMES)
+      .map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`)
+      .join("");
+    sel.addEventListener("change", (e) => applyCreaseLineTheme(e.target.value));
+    meta.appendChild(sel);
+  }
+  sel.value = activeThemeKey;
+}
+
 function updateStatusBadge(customLabel = "") {
   const pill = document.getElementById("feed-status");
   const btn = document.getElementById("toggle-maint-btn");
@@ -407,11 +511,13 @@ function updateStatusBadge(customLabel = "") {
       renderQuotaStatusBanner("");
     }
   }
+  syncTopbarModeChip();
 }
 
 function getActiveMatch() {
   const pool = [...getMatchesPool(), ...historyMatchesFeed];
-  return pool.find((m) => m.id === selectedMatchId) || getMatchesPool()[0] || SAMPLE_MATCHES[0];
+  const found = pool.find((m) => m.id === selectedMatchId) || getMatchesPool()[0] || SAMPLE_MATCHES[0];
+  return ensureMatchWormData(found);
 }
 
 function matchesSearchQuery(match, query) {
@@ -571,6 +677,106 @@ async function hydrateMatchScorecard(matchObj) {
   }));
 }
 
+function injectWinProbabilityMeter(m) {
+  const scoreCard = document.getElementById("score-summary-card");
+  if (!scoreCard || !m) return;
+
+  const runsA = parseInt((m.teamA?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
+  const runsB = parseInt((m.teamB?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
+  const wktsA = parseInt((m.teamA?.score?.match(/\/(\d+)/) || ["", "0"])[1], 10) || 0;
+
+  let probA = 50;
+  const line = String(m.targetLine || "").toLowerCase();
+  if (line.includes(m.teamA?.name?.toLowerCase()) && line.includes("won")) {
+    probA = 100;
+  } else if (line.includes(m.teamB?.name?.toLowerCase()) && line.includes("won")) {
+    probA = 0;
+  } else if (runsA > 0 || runsB > 0) {
+    const diff = runsA - runsB;
+    probA = Math.min(92, Math.max(8, Math.round(50 + diff * 0.35 - wktsA * 3.2)));
+  }
+  const probB = 100 - probA;
+
+  let probBox = document.getElementById("win-prob-box");
+  if (!probBox) {
+    probBox = document.createElement("div");
+    probBox.id = "win-prob-box";
+    probBox.className = "win-prob-box";
+    scoreCard.appendChild(probBox);
+  }
+
+  probBox.innerHTML = `
+    <div class="win-prob-labels">
+      <span style="color:#38bdf8;">${escapeHtml(m.teamA.code)} ${probA}%</span>
+      <span class="muted-text">Win Probability</span>
+      <span style="color:#f59e0b;">${probB}% ${escapeHtml(m.teamB.code)}</span>
+    </div>
+    <div class="win-prob-track">
+      <div class="win-prob-a" style="width:${probA}%;"></div>
+      <div class="win-prob-b" style="width:${probB}%;"></div>
+    </div>
+  `;
+}
+
+function switchBroadcastToolTab(tabName) {
+  activeSimTab = tabName;
+  renderChaseSimulator(getActiveMatch());
+}
+
+function getCacheStats() {
+  let count = 0;
+  let bytes = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("creaseline_")) {
+        count++;
+        bytes += (localStorage.getItem(k) || "").length * 2;
+      }
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return { count, kb: (bytes / 1024).toFixed(1) };
+}
+
+function clearCreaseLineApiCache() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("creaseline_") && k !== "creaseline_pinned_teams" && k !== "creaseline_theme") {
+        keys.push(k);
+      }
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // Ignore
+  }
+  renderChaseSimulator(getActiveMatch());
+}
+
+function recalcDlsSimulator() {
+  const out = document.getElementById("dls-output-strip");
+  if (!out) return;
+
+  const team1Total = Number(document.getElementById("dls-t1")?.value || 180);
+  const origOv = Math.max(1, Number(document.getElementById("dls-orig-ov")?.value || 20));
+  const revOv = Math.max(1, Math.min(origOv, Number(document.getElementById("dls-rev-ov")?.value || 15)));
+  const wktsLost = Math.min(9, Math.max(0, Number(document.getElementById("dls-wkts")?.value || 2)));
+
+  const overFactor = Math.pow(revOv / origOv, 0.85);
+  const wicketFactor = 1 - wktsLost * 0.045;
+  const parScore = Math.max(1, Math.round(team1Total * overFactor * wicketFactor));
+  const revisedTarget = parScore + 1;
+
+  out.innerHTML = `
+    <span>DLS Par Score: <strong>${parScore}</strong></span>
+    <span>Revised Target: <strong style="color:var(--accent);">${revisedTarget} in ${revOv} ov</strong></span>
+    <span>Req. Rate: <strong>${(revisedTarget / revOv).toFixed(2)} RPO</strong></span>
+  `;
+}
+
 function renderChaseSimulator(matchObj) {
   const scoreCard = document.getElementById("score-summary-card");
   if (!scoreCard) return;
@@ -587,12 +793,59 @@ function renderChaseSimulator(matchObj) {
   const parsedCurrent = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["110"])[0], 10);
   const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 13.0;
   const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
+  const cacheInfo = getCacheStats();
+
+  const tabsHtml = `
+    <div class="tool-tabs-row">
+      <button type="button" class="tool-tab-btn ${activeSimTab === "chase" ? "active" : ""}" onclick="switchBroadcastToolTab('chase')">Chase Calculator</button>
+      <button type="button" class="tool-tab-btn ${activeSimTab === "dls" ? "active" : ""}" onclick="switchBroadcastToolTab('dls')">DLS Rain Target</button>
+      <button type="button" class="tool-tab-btn ${activeSimTab === "cache" ? "active" : ""}" onclick="switchBroadcastToolTab('cache')">Cache &amp; Shortcuts</button>
+    </div>
+  `;
+
+  if (activeSimTab === "dls") {
+    simCard.innerHTML = `
+      ${tabsHtml}
+      <div class="sim-grid">
+        <div class="sim-field">
+          <label for="dls-t1">1st Innings Score</label>
+          <input id="dls-t1" type="number" min="1" value="${Math.max(50, parsedTarget - 1)}" oninput="recalcDlsSimulator()" />
+        </div>
+        <div class="sim-field">
+          <label for="dls-orig-ov">Original Overs</label>
+          <input id="dls-orig-ov" type="number" min="5" max="50" value="${maxOvers}" oninput="recalcDlsSimulator()" />
+        </div>
+        <div class="sim-field">
+          <label for="dls-rev-ov">Revised Chase Overs</label>
+          <input id="dls-rev-ov" type="number" min="1" max="50" value="${Math.max(5, Math.round(maxOvers * 0.75))}" oninput="recalcDlsSimulator()" />
+        </div>
+        <div class="sim-field">
+          <label for="dls-wkts">Wickets Lost</label>
+          <input id="dls-wkts" type="number" min="0" max="9" value="2" oninput="recalcDlsSimulator()" />
+        </div>
+      </div>
+      <div id="dls-output-strip" class="sim-output-strip"></div>
+    `;
+    recalcDlsSimulator();
+    return;
+  }
+
+  if (activeSimTab === "cache") {
+    simCard.innerHTML = `
+      ${tabsHtml}
+      <div style="font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:8px;">
+        <div><strong>Local Cache Entries:</strong> ${cacheInfo.count} items (${cacheInfo.kb} KB stored in browser)</div>
+        <div><strong>Keyboard Shortcuts:</strong> Press <code>1</code>–<code>5</code> to switch views, <code>/</code> to search.</div>
+        <div>
+          <button type="button" class="compare-swap-btn" onclick="clearCreaseLineApiCache()">Clear Cached API Payloads</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
 
   simCard.innerHTML = `
-    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
-      <strong style="font-size:13px;color:var(--accent);">Chase &amp; Run-Rate Simulator</strong>
-      <span class="muted-text" style="font-size:11px;">${escapeHtml(matchObj?.teamA?.code || "TEAM")} • ${maxOvers} Ov</span>
-    </div>
+    ${tabsHtml}
     <div class="sim-grid">
       <div class="sim-field">
         <label for="sim-target">Target Runs</label>
@@ -642,6 +895,104 @@ function recalcChaseSimulator() {
     <span>CRR: <strong>${crr}</strong></span>
     <span>RRR: <strong style="color:var(--accent);">${rrr}</strong></span>
     <span>Projected: <strong>${projected}</strong></span>
+  `;
+}
+
+function addCustomBall(token) {
+  customOverBalls.push(token);
+  renderBallLogBuilder();
+}
+
+function undoCustomBall() {
+  customOverBalls.pop();
+  renderBallLogBuilder();
+}
+
+function clearCustomBalls() {
+  customOverBalls = [];
+  renderBallLogBuilder();
+}
+
+function computeCustomOverStats() {
+  let runs = 0;
+  let wickets = 0;
+  let boundaries = 0;
+  let legalBalls = 0;
+
+  customOverBalls.forEach((b) => {
+    if (b === "W") {
+      wickets++;
+      legalBalls++;
+    } else if (b === "Wd" || b === "Nb") {
+      runs += 1;
+    } else {
+      const val = Number(b) || 0;
+      runs += val;
+      legalBalls++;
+      if (val === 4 || val === 6) boundaries++;
+    }
+  });
+
+  const oversText = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
+  return { runs, wickets, boundaries, legalBalls, oversText };
+}
+
+function pushOverRunsToSimulator() {
+  const stats = computeCustomOverStats();
+  const scoreInput = document.getElementById("sim-score");
+  if (scoreInput) {
+    scoreInput.value = Number(scoreInput.value || 0) + stats.runs;
+    recalcChaseSimulator();
+  }
+}
+
+function renderBallLogBuilder() {
+  const simCard = document.getElementById("sim-widget-card");
+  if (!simCard) return;
+
+  let card = document.getElementById("ball-log-studio-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "ball-log-studio-card";
+    card.className = "studio-card";
+    simCard.insertAdjacentElement("afterend", card);
+  }
+
+  const stats = computeCustomOverStats();
+  const pillsHtml = customOverBalls.length
+    ? customOverBalls
+        .map((b) => {
+          const cls = b === "4" ? "ball-4" : b === "6" ? "ball-6" : b === "W" ? "ball-w" : "";
+          return `<span class="ball-pill ${cls}">${escapeHtml(b)}</span>`;
+        })
+        .join("")
+    : `<span class="muted-text">Tap ball outcomes below to simulate an over</span>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Ball-by-Ball Over Builder</strong>
+      <div class="compare-header-actions">
+        <button type="button" class="compare-swap-btn" onclick="pushOverRunsToSimulator()">+ Add to Chase Sim</button>
+        <button type="button" class="compare-swap-btn" onclick="undoCustomBall()">Undo</button>
+        <button type="button" class="compare-swap-btn" onclick="clearCustomBalls()">Clear</button>
+      </div>
+    </div>
+    <div class="ball-pills-row" style="margin-top:10px;">${pillsHtml}</div>
+    <div class="ball-pad-grid">
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('0')">0</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('1')">1</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('2')">2</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('3')">3</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="addCustomBall('4')">4</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="addCustomBall('6')">6</button>
+      <button type="button" class="ball-pad-btn wicket" onclick="addCustomBall('W')">W</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('Wd')">Wd</button>
+      <button type="button" class="ball-pad-btn" onclick="addCustomBall('Nb')">Nb</button>
+    </div>
+    <div class="sim-output-strip">
+      <span>Over Tally: <strong>${stats.runs}/${stats.wickets}</strong> (${stats.oversText} ov)</span>
+      <span>Boundaries: <strong>${stats.boundaries}</strong></span>
+    </div>
   `;
 }
 
@@ -737,6 +1088,131 @@ function renderMatchComparison() {
   `;
 }
 
+function getMatchNotes(matchId) {
+  try {
+    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
+    return Array.isArray(all[matchId]) ? all[matchId] : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveMatchNote() {
+  const input = document.getElementById("match-note-input");
+  const text = String(input?.value || "").trim();
+  if (!text) return;
+
+  const m = getActiveMatch();
+  try {
+    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
+    const list = Array.isArray(all[m.id]) ? all[m.id] : [];
+    list.unshift({ id: Date.now(), text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
+    all[m.id] = list.slice(0, 15);
+    localStorage.setItem("creaseline_match_notes", JSON.stringify(all));
+  } catch {
+    // Ignore storage errors
+  }
+
+  if (input) input.value = "";
+  renderMatchNotesCard();
+}
+
+function deleteMatchNote(noteId) {
+  const m = getActiveMatch();
+  try {
+    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
+    const list = Array.isArray(all[m.id]) ? all[m.id] : [];
+    all[m.id] = list.filter((n) => n.id !== noteId);
+    localStorage.setItem("creaseline_match_notes", JSON.stringify(all));
+  } catch {
+    // Ignore storage errors
+  }
+  renderMatchNotesCard();
+}
+
+function renderMatchNotesCard() {
+  const anchor = document.getElementById("compare-section-card") || document.getElementById("full-scorecard-box");
+  if (!anchor) return;
+
+  let card = document.getElementById("match-notes-studio-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "match-notes-studio-card";
+    card.className = "studio-card";
+    anchor.insertAdjacentElement("afterend", card);
+  }
+
+  const m = getActiveMatch();
+  const notes = getMatchNotes(m.id);
+
+  const notesHtml = notes.length
+    ? notes
+        .map(
+          (n) => `
+          <div class="note-item">
+            <span><strong>[${escapeHtml(n.time)}]</strong> ${escapeHtml(n.text)}</span>
+            <button type="button" class="compare-swap-btn" onclick="deleteMatchNote(${n.id})">✕</button>
+          </div>
+        `
+        )
+        .join("")
+    : `<div class="muted-text" style="margin-top:8px;">No saved analyst notes for ${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)} yet.</div>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Match Analyst Notes (${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)})</strong>
+      <span class="muted-text" style="font-size:11px;">Saved Locally</span>
+    </div>
+    <div class="notes-row">
+      <input id="match-note-input" class="notes-input" type="text" placeholder="Add key over, turning point, or player note..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveMatchNote();}" />
+      <button type="button" class="match-pill active" onclick="saveMatchNote()">Save Note</button>
+    </div>
+    ${notesHtml}
+  `;
+}
+
+async function copyActiveMatchSummary() {
+  const m = getActiveMatch();
+  const btn = document.getElementById("copy-summary-btn");
+  const text = [
+    `CreaseLine Broadcast — ${m.series}`,
+    `${m.teamA.name} (${m.teamA.code}): ${m.teamA.score} (${m.teamA.overs} ov)`,
+    `${m.teamB.name} (${m.teamB.code}): ${m.teamB.score} (${m.teamB.overs} ov)`,
+    `Status: ${m.targetLine} | CRR: ${m.crr} | RRR: ${m.rrr}`,
+    `Venue: ${m.venue} (${m.date})`
+  ].join("\n");
+
+  try {
+    await navigator.clipboard.writeText(text);
+    if (btn) {
+      btn.textContent = "Copied!";
+      setTimeout(() => {
+        btn.textContent = "Copy Summary";
+      }, 1800);
+    }
+  } catch {
+    if (btn) btn.textContent = "Copy Failed";
+  }
+}
+
+function injectCopySummaryButton() {
+  const banner = document.getElementById("match-banner");
+  if (!banner) return;
+
+  let btn = document.getElementById("copy-summary-btn");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "copy-summary-btn";
+    btn.type = "button";
+    btn.className = "compare-swap-btn";
+    btn.textContent = "Copy Summary";
+    btn.addEventListener("click", copyActiveMatchSummary);
+    const rightCol = banner.lastElementChild || banner;
+    rightCol.appendChild(document.createElement("br"));
+    rightCol.appendChild(btn);
+  }
+}
+
 function renderBroadcastMatch() {
   renderWatchlistBar();
   renderMatchSelector();
@@ -751,6 +1227,7 @@ function renderBroadcastMatch() {
     </div>
     <div class="muted-text">${escapeHtml(m.date)}</div>
   `;
+  injectCopySummaryButton();
 
   document.getElementById("score-summary-card").innerHTML = `
     <div class="score-line">
@@ -772,7 +1249,9 @@ function renderBroadcastMatch() {
     </div>
   `;
 
+  injectWinProbabilityMeter(m);
   renderChaseSimulator(m);
+  renderBallLogBuilder();
 
   const batterRows = (m.batters || []).length
     ? m.batters
@@ -820,9 +1299,11 @@ function renderBroadcastMatch() {
   renderHighlights(m);
   renderFullScorecard(m);
   renderMatchComparison();
+  renderMatchNotesCard();
 }
 
-function renderGameProgressChart(m) {
+function renderGameProgressChart(rawMatch) {
+  const m = ensureMatchWormData(rawMatch);
   const wrap = document.getElementById("game-progress-chart");
   if (!wrap) return;
 
@@ -859,8 +1340,9 @@ function renderGameProgressChart(m) {
     return d.trim();
   };
 
+  const labelStep = oversCount > 25 ? 10 : 4;
   const xLabels = m.oversAxis
-    .filter((ov) => ov % 4 === 0 || ov === 1)
+    .filter((ov) => ov % labelStep === 0 || ov === 1 || ov === oversCount)
     .map((ov) => {
       const idx = m.oversAxis.indexOf(ov);
       return `<text x="${xAt(idx)}" y="${h - 6}" fill="#93a3b5" font-size="10" text-anchor="middle">${ov}</text>`;
@@ -869,15 +1351,15 @@ function renderGameProgressChart(m) {
 
   const hoverTargets = m.oversAxis
     .map((ov, idx) => {
-      const colW = Math.max(10, stepX);
+      const colW = Math.max(8, stepX);
       const rectX = Math.max(padL, xAt(idx) - colW / 2);
       const dotA =
         m.teamAWorm[idx] !== null
-          ? `<circle cx="${xAt(idx)}" cy="${yAt(seriesA[idx])}" r="3.5" fill="#38bdf8" opacity="0.85" />`
+          ? `<circle cx="${xAt(idx)}" cy="${yAt(seriesA[idx])}" r="3" fill="#38bdf8" opacity="0.85" />`
           : "";
       const dotB =
         m.teamBWorm[idx] !== null
-          ? `<circle cx="${xAt(idx)}" cy="${yAt(seriesB[idx])}" r="3.5" fill="#f59e0b" opacity="0.85" />`
+          ? `<circle cx="${xAt(idx)}" cy="${yAt(seriesB[idx])}" r="3" fill="#f59e0b" opacity="0.85" />`
           : "";
 
       return `
@@ -1429,509 +1911,6 @@ async function loadLivePlayerInfo(playerId, chipBtn = null) {
   `;
 }
 
-function renderPlayerStatsSection() {
-  const quickBox = document.getElementById("quick-players");
-  const filteredPlayers = SAMPLE_PLAYERS.filter((p) => {
-    if (!searchTerm) return true;
-    return `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
-  });
-
-  const pillsSource = filteredPlayers.length > 0 ? filteredPlayers : SAMPLE_PLAYERS;
-  if (!pillsSource.some((p) => p.name === selectedPlayerName)) {
-    selectedPlayerName = pillsSource[0].name;
-  }
-
-  if (quickBox) {
-    quickBox.innerHTML = pillsSource
-      .map(
-        (p) => `
-        <button
-          type="button"
-          class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
-          onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
-        >
-          ${escapeHtml(p.name)}
-        </button>
-      `
-      )
-      .join("");
-  }
-
-  if (MAINTENANCE_MODE || !searchTerm) {
-    renderSamplePlayer(selectedPlayerName);
-  }
-}
-
-async function handleQuickPlayerClick(name) {
-  selectedPlayerName = name;
-  const input = document.getElementById("player-search-input");
-  if (input) input.value = name;
-
-  if (MAINTENANCE_MODE) {
-    renderSamplePlayer(name);
-    return;
-  }
-
-  await fetchAndRenderPlayers(name, true);
-}
-
-function renderSamplePlayer(name) {
-  selectedPlayerName = name;
-  const player = SAMPLE_PLAYERS.find((p) => p.name === name) || SAMPLE_PLAYERS[0];
-  const box = document.getElementById("player-profile-box");
-  if (!box) return;
-
-  document.querySelectorAll("#quick-players .quick-pill").forEach((pill) => {
-    pill.classList.toggle("active", pill.textContent.trim() === player.name);
-  });
-
-  box.innerHTML = `
-    <div class="player-header">
-      ${renderPlayerAvatar(player.name, "")}
-      <div>
-        <h3 style="margin:0;">${escapeHtml(player.name)}</h3>
-        <div class="muted-text">${escapeHtml(player.country)} • ${escapeHtml(player.role)} (${MAINTENANCE_MODE ? "Maintenance Sample" : "Live"})</div>
-      </div>
-    </div>
-    <div class="table-wrap">
-      <table class="data-table">
-        <thead><tr><th>Format</th><th>Mat</th><th>Runs / Wkts</th><th>Best / HS</th><th>Avg</th><th>SR / Econ</th></tr></thead>
-        <tbody>
-          <tr><td><strong>ODI</strong></td><td>${player.odi.mat}</td><td><strong>${player.odi.runs}</strong></td><td>${player.odi.hs}</td><td>${player.odi.avg}</td><td>${player.odi.sr}</td></tr>
-          <tr><td><strong>T20I</strong></td><td>${player.t20i.mat}</td><td><strong>${player.t20i.runs}</strong></td><td>${player.t20i.hs}</td><td>${player.t20i.avg}</td><td>${player.t20i.sr}</td></tr>
-          <tr><td><strong>IPL</strong></td><td>${player.ipl.mat}</td><td><strong>${player.ipl.runs}</strong></td><td>${player.ipl.hs}</td><td>${player.ipl.avg}</td><td>${player.ipl.sr}</td></tr>
-        </tbody>
-      </table>
-    </div>
-  `;
-}
-
-function renderSecondarySections() {
-  renderMatchesGrid();
-  renderHistoryGrid();
-  renderPlayerStatsSection();
-
-  const standingsBody = document.getElementById("standings-body");
-  if (standingsBody && (MAINTENANCE_MODE || standingsBody.children.length === 0)) {
-    standingsBody.innerHTML = `
-      <tr><td>1</td><td><strong>India</strong></td><td>5</td><td>4</td><td>1</td><td>+1.240</td><td><strong>8</strong></td></tr>
-      <tr><td>2</td><td><strong>Australia</strong></td><td>5</td><td>3</td><td>2</td><td>+0.810</td><td><strong>6</strong></td></tr>
-      <tr><td>3</td><td><strong>England</strong></td><td>5</td><td>2</td><td>3</td><td>-0.320</td><td><strong>4</strong></td></tr>
-    `;
-  }
-}
-
-function applyLiveSearch(rawValue) {
-  searchTerm = String(rawValue || "").trim().toLowerCase();
-  renderMatchSelector();
-  renderMatchesGrid();
-  renderHistoryGrid();
-  renderPlayerStatsSection();
-}
-
-function switchSection(sectionId) {
-  document.querySelectorAll(".view-section").forEach((sec) => sec.classList.remove("active"));
-  document.getElementById(sectionId)?.classList.add("active");
-
-  document.querySelectorAll(".side-link").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-section") === sectionId);
-  });
-}
-
-document.addEventListener("DOMContentLoaded", () => {
-  updateClock();
-  setInterval(updateClock, 30000);
-  updateStatusBadge();
-  renderBroadcastMatch();
-  renderSecondarySections();
-
-  if (!MAINTENANCE_MODE) {
-    loadLiveApiData();
-  }
-
-  document.querySelectorAll(".side-link").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      switchSection(btn.getAttribute("data-section"));
-    });
-  });
-
-  document.getElementById("global-search")?.addEventListener("input", (e) => {
-    const val = e.target.value;
-    const playerInput = document.getElementById("player-search-input");
-    if (playerInput && playerInput.value !== val) playerInput.value = val;
-    applyLiveSearch(val);
-  });
-
-  document.getElementById("player-search-input")?.addEventListener("input", (e) => {
-    const val = e.target.value;
-    const globalInput = document.getElementById("global-search");
-    if (globalInput && globalInput.value !== val) globalInput.value = val;
-    applyLiveSearch(val);
-  });
-
-  document.getElementById("player-search-form")?.addEventListener("submit", (e) => {
-    e.preventDefault();
-    const val = (document.getElementById("player-search-input")?.value || "").trim();
-    if (!val) return;
-    applyLiveSearch(val);
-    if (!MAINTENANCE_MODE) {
-      fetchAndRenderPlayers(val, true);
-    } else {
-      const match = SAMPLE_PLAYERS.find((p) => p.name.toLowerCase().includes(val.toLowerCase()));
-      renderSamplePlayer(match ? match.name : val);
-    }
-  });
-
-  document.querySelectorAll("[data-filter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeMatchFilter = btn.getAttribute("data-filter") || "ALL";
-      renderMatchesGrid();
-    });
-  });
-
-  document.querySelectorAll("[data-hfilter]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      document.querySelectorAll("[data-hfilter]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      activeHistoryFilter = btn.getAttribute("data-hfilter") || "ALL";
-      renderHistoryGrid();
-    });
-  });
-
-  document.getElementById("load-history-btn")?.addEventListener("click", () => {
-    loadHistoryArchive(false);
-  });
-
-  document.getElementById("more-history-btn")?.addEventListener("click", () => {
-    loadHistoryArchive(true);
-  });
-
-  document.getElementById("chart-mode-select")?.addEventListener("change", (e) => {
-    chartMode = e.target.value;
-    renderGameProgressChart(getActiveMatch());
-  });
-
-  document.getElementById("toggle-full-sc-btn")?.addEventListener("click", () => {
-    fullScorecardExpanded = !fullScorecardExpanded;
-    renderFullScorecard(getActiveMatch());
-  });
-
-  document.getElementById("toggle-maint-btn")?.addEventListener("click", () => {
-    MAINTENANCE_MODE = !MAINTENANCE_MODE;
-    updateStatusBadge();
-    renderBroadcastMatch();
-    renderSecondarySections();
-    if (!MAINTENANCE_MODE) {
-      loadLiveApiData();
-    }
-  });
-});
-// =========================================================
-// RESPONSIVE MOBILE BOTTOM NAVIGATION BAR
-// =========================================================
-
-function syncMobileBottomNav(activeSectionId) {
-  document.querySelectorAll("#mobile-bottom-nav .mobile-nav-btn").forEach((btn) => {
-    btn.classList.toggle("active", btn.getAttribute("data-section") === activeSectionId);
-  });
-}
-
-function initMobileBottomNav() {
-  if (document.getElementById("mobile-bottom-nav")) return;
-
-  const sideLinks = [...document.querySelectorAll(".side-link")];
-  if (sideLinks.length === 0) return;
-
-  const navEl = document.createElement("nav");
-  navEl.id = "mobile-bottom-nav";
-  navEl.className = "mobile-bottom-nav";
-  navEl.setAttribute("aria-label", "Mobile section navigation");
-
-  const shortLabel = (text) => {
-    const clean = String(text || "").trim();
-    if (/analysis/i.test(clean)) return "Analysis";
-    if (/live|matches/i.test(clean)) return "Matches";
-    if (/history|archive|results/i.test(clean)) return "History";
-    if (/player/i.test(clean)) return "Players";
-    if (/points|standings|table/i.test(clean)) return "Standings";
-    return clean.split(/\s+/)[0] || "Tab";
-  };
-
-  navEl.innerHTML = sideLinks
-    .map((link) => {
-      const secId = link.getAttribute("data-section") || "";
-      const label = shortLabel(link.textContent);
-      const isActive = link.classList.contains("active");
-      return `
-        <button
-          type="button"
-          class="mobile-nav-btn ${isActive ? "active" : ""}"
-          data-section="${escapeHtml(secId)}"
-          onclick="switchSection('${escapeHtml(secId)}')"
-        >
-          <span>${escapeHtml(label)}</span>
-        </button>
-      `;
-    })
-    .join("");
-
-  document.body.appendChild(navEl);
-
-  const currentActive =
-    document.querySelector(".view-section.active")?.id ||
-    sideLinks.find((l) => l.classList.contains("active"))?.getAttribute("data-section") ||
-    "";
-  syncMobileBottomNav(currentActive);
-}
-
-const _origSwitchSectionForMobile = switchSection;
-switchSection = function (sectionId) {
-  _origSwitchSectionForMobile(sectionId);
-  syncMobileBottomNav(sectionId);
-};
-
-if (document.readyState === "loading") {
-  document.addEventListener("DOMContentLoaded", initMobileBottomNav);
-} else {
-  initMobileBottomNav();
-}
-// =========================================================
-// CREASELINE POWER PACK: 6 ZERO-API-HIT UPGRADES
-// =========================================================
-
-let activeSimTab = "chase";
-let p2pLeftName = SAMPLE_PLAYERS[0]?.name || "Virat Kohli";
-let p2pRightName = SAMPLE_PLAYERS[1]?.name || "Rohit Sharma";
-
-// 1. Topbar Mode Chip (works on both mobile and desktop)
-function syncTopbarModeChip() {
-  const meta = document.querySelector(".topbar-meta") || document.querySelector(".topbar");
-  if (!meta) return;
-
-  let chip = document.getElementById("topbar-mode-chip");
-  if (!chip) {
-    chip = document.createElement("button");
-    chip.id = "topbar-mode-chip";
-    chip.type = "button";
-    chip.className = "topbar-mode-chip";
-    chip.addEventListener("click", () => {
-      MAINTENANCE_MODE = !MAINTENANCE_MODE;
-      updateStatusBadge();
-      renderBroadcastMatch();
-      renderSecondarySections();
-      if (!MAINTENANCE_MODE) loadLiveApiData();
-    });
-    meta.appendChild(chip);
-  }
-
-  if (MAINTENANCE_MODE) {
-    chip.className = "topbar-mode-chip maint";
-    chip.textContent = "● Maintenance (0 Hits)";
-  } else {
-    chip.className = "topbar-mode-chip";
-    chip.textContent = "● Live Mode";
-  }
-}
-
-// 2. Win-Probability Meter inside Score Summary
-function injectWinProbabilityMeter(m) {
-  const scoreCard = document.getElementById("score-summary-card");
-  if (!scoreCard || !m) return;
-
-  const runsA = parseInt((m.teamA?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
-  const runsB = parseInt((m.teamB?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
-  const wktsA = parseInt((m.teamA?.score?.match(/\/(\d+)/) || ["", "0"])[1], 10) || 0;
-
-  let probA = 50;
-  const line = String(m.targetLine || "").toLowerCase();
-  if (line.includes(m.teamA?.name?.toLowerCase()) && line.includes("won")) {
-    probA = 100;
-  } else if (line.includes(m.teamB?.name?.toLowerCase()) && line.includes("won")) {
-    probA = 0;
-  } else if (runsA > 0 || runsB > 0) {
-    const diff = runsA - runsB;
-    probA = Math.min(92, Math.max(8, Math.round(50 + diff * 0.35 - wktsA * 3.2)));
-  }
-  const probB = 100 - probA;
-
-  let probBox = document.getElementById("win-prob-box");
-  if (!probBox) {
-    probBox = document.createElement("div");
-    probBox.id = "win-prob-box";
-    probBox.className = "win-prob-box";
-    scoreCard.appendChild(probBox);
-  }
-
-  probBox.innerHTML = `
-    <div class="win-prob-labels">
-      <span style="color:#38bdf8;">${escapeHtml(m.teamA.code)} ${probA}%</span>
-      <span class="muted-text">Win Probability</span>
-      <span style="color:#f59e0b;">${probB}% ${escapeHtml(m.teamB.code)}</span>
-    </div>
-    <div class="win-prob-track">
-      <div class="win-prob-a" style="width:${probA}%;"></div>
-      <div class="win-prob-b" style="width:${probB}%;"></div>
-    </div>
-  `;
-}
-
-// 3. Multi-Tab Broadcast Workbench (Chase Sim + DLS Rain Target + Cache Inspector)
-function switchBroadcastToolTab(tabName) {
-  activeSimTab = tabName;
-  renderChaseSimulator(getActiveMatch());
-}
-
-function getCacheStats() {
-  let count = 0;
-  let bytes = 0;
-  try {
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("creaseline_")) {
-        count++;
-        bytes += (localStorage.getItem(k) || "").length * 2;
-      }
-    }
-  } catch {
-    // Ignore storage access restrictions
-  }
-  return { count, kb: (bytes / 1024).toFixed(1) };
-}
-
-function clearCreaseLineApiCache() {
-  try {
-    const keys = [];
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (k && k.startsWith("creaseline_") && k !== "creaseline_pinned_teams") {
-        keys.push(k);
-      }
-    }
-    keys.forEach((k) => localStorage.removeItem(k));
-  } catch {
-    // Ignore
-  }
-  renderChaseSimulator(getActiveMatch());
-}
-
-function recalcDlsSimulator() {
-  const out = document.getElementById("dls-output-strip");
-  if (!out) return;
-
-  const team1Total = Number(document.getElementById("dls-t1")?.value || 180);
-  const origOv = Math.max(1, Number(document.getElementById("dls-orig-ov")?.value || 20));
-  const revOv = Math.max(1, Math.min(origOv, Number(document.getElementById("dls-rev-ov")?.value || 15)));
-  const wktsLost = Math.min(9, Math.max(0, Number(document.getElementById("dls-wkts")?.value || 2)));
-
-  // Standard resource curve approximation (overs remaining + wickets in hand)
-  const overFactor = Math.pow(revOv / origOv, 0.85);
-  const wicketFactor = 1 - wktsLost * 0.045;
-  const parScore = Math.max(1, Math.round(team1Total * overFactor * wicketFactor));
-  const revisedTarget = parScore + 1;
-
-  out.innerHTML = `
-    <span>DLS Par Score: <strong>${parScore}</strong></span>
-    <span>Revised Target: <strong style="color:var(--accent);">${revisedTarget} in ${revOv} ov</strong></span>
-    <span>Req. Rate: <strong>${(revisedTarget / revOv).toFixed(2)} RPO</strong></span>
-  `;
-}
-
-const _origRenderChaseSim = renderChaseSimulator;
-renderChaseSimulator = function (matchObj) {
-  const scoreCard = document.getElementById("score-summary-card");
-  if (!scoreCard) return;
-
-  let simCard = document.getElementById("sim-widget-card");
-  if (!simCard) {
-    simCard = document.createElement("div");
-    simCard.id = "sim-widget-card";
-    simCard.className = "sim-widget-card";
-    scoreCard.insertAdjacentElement("afterend", simCard);
-  }
-
-  const parsedTarget = parseInt((matchObj?.teamB?.score?.match(/\d+/) || ["175"])[0], 10) + 1;
-  const parsedCurrent = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["110"])[0], 10);
-  const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 13.0;
-  const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
-  const cacheInfo = getCacheStats();
-
-  const tabsHtml = `
-    <div class="tool-tabs-row">
-      <button type="button" class="tool-tab-btn ${activeSimTab === "chase" ? "active" : ""}" onclick="switchBroadcastToolTab('chase')">Chase Calculator</button>
-      <button type="button" class="tool-tab-btn ${activeSimTab === "dls" ? "active" : ""}" onclick="switchBroadcastToolTab('dls')">DLS Rain Target</button>
-      <button type="button" class="tool-tab-btn ${activeSimTab === "cache" ? "active" : ""}" onclick="switchBroadcastToolTab('cache')">Cache &amp; Shortcuts</button>
-    </div>
-  `;
-
-  if (activeSimTab === "dls") {
-    simCard.innerHTML = `
-      ${tabsHtml}
-      <div class="sim-grid">
-        <div class="sim-field">
-          <label for="dls-t1">1st Innings Score</label>
-          <input id="dls-t1" type="number" min="1" value="${Math.max(50, parsedTarget - 1)}" oninput="recalcDlsSimulator()" />
-        </div>
-        <div class="sim-field">
-          <label for="dls-orig-ov">Original Overs</label>
-          <input id="dls-orig-ov" type="number" min="5" max="50" value="${maxOvers}" oninput="recalcDlsSimulator()" />
-        </div>
-        <div class="sim-field">
-          <label for="dls-rev-ov">Revised Chase Overs</label>
-          <input id="dls-rev-ov" type="number" min="1" max="50" value="${Math.max(5, Math.round(maxOvers * 0.75))}" oninput="recalcDlsSimulator()" />
-        </div>
-        <div class="sim-field">
-          <label for="dls-wkts">Wickets Lost</label>
-          <input id="dls-wkts" type="number" min="0" max="9" value="2" oninput="recalcDlsSimulator()" />
-        </div>
-      </div>
-      <div id="dls-output-strip" class="sim-output-strip"></div>
-    `;
-    recalcDlsSimulator();
-    return;
-  }
-
-  if (activeSimTab === "cache") {
-    simCard.innerHTML = `
-      ${tabsHtml}
-      <div style="font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:8px;">
-        <div><strong>Local Cache Entries:</strong> ${cacheInfo.count} items (${cacheInfo.kb} KB stored in browser)</div>
-        <div><strong>Keyboard Shortcuts:</strong> Press <code>1</code>–<code>5</code> to switch views, <code>/</code> to search.</div>
-        <div>
-          <button type="button" class="compare-swap-btn" onclick="clearCreaseLineApiCache()">Clear Cached API Payloads</button>
-        </div>
-      </div>
-    `;
-    return;
-  }
-
-  simCard.innerHTML = `
-    ${tabsHtml}
-    <div class="sim-grid">
-      <div class="sim-field">
-        <label for="sim-target">Target Runs</label>
-        <input id="sim-target" type="number" min="1" value="${parsedTarget}" oninput="recalcChaseSimulator()" />
-      </div>
-      <div class="sim-field">
-        <label for="sim-score">Current Score</label>
-        <input id="sim-score" type="number" min="0" value="${parsedCurrent}" oninput="recalcChaseSimulator()" />
-      </div>
-      <div class="sim-field">
-        <label for="sim-overs">Overs Bowled</label>
-        <input id="sim-overs" type="number" step="0.1" min="0" max="${maxOvers}" value="${Math.min(maxOvers, parsedOvers)}" oninput="recalcChaseSimulator()" />
-      </div>
-      <div class="sim-field">
-        <label for="sim-max-overs">Total Overs</label>
-        <input id="sim-max-overs" type="number" min="1" max="50" value="${maxOvers}" oninput="recalcChaseSimulator()" />
-      </div>
-    </div>
-    <div id="sim-output-strip" class="sim-output-strip"></div>
-  `;
-  recalcChaseSimulator();
-};
-
-// 4. Head-to-Head Player Comparison Arena inside Player Stats
 function swapPlayerComparison() {
   const tmp = p2pLeftName;
   p2pLeftName = p2pRightName;
@@ -1993,18 +1972,88 @@ function renderPlayerHeadToHead() {
   `;
 }
 
-// 5. Series Points & NRR What-If Simulator inside Points Table
-let simStandingsData = [
-  { team: "India", p: 5, w: 4, l: 1, nrr: 1.24, pts: 8 },
-  { team: "Australia", p: 5, w: 3, l: 2, nrr: 0.81, pts: 6 },
-  { team: "England", p: 5, w: 2, l: 3, nrr: -0.32, pts: 4 },
-  { team: "South Africa", p: 5, w: 1, l: 4, nrr: -0.95, pts: 2 }
-];
+function renderPlayerStatsSection() {
+  const quickBox = document.getElementById("quick-players");
+  const filteredPlayers = SAMPLE_PLAYERS.filter((p) => {
+    if (!searchTerm) return true;
+    return `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+  });
+
+  const pillsSource = filteredPlayers.length > 0 ? filteredPlayers : SAMPLE_PLAYERS;
+  if (!pillsSource.some((p) => p.name === selectedPlayerName)) {
+    selectedPlayerName = pillsSource[0].name;
+  }
+
+  if (quickBox) {
+    quickBox.innerHTML = pillsSource
+      .map(
+        (p) => `
+        <button
+          type="button"
+          class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+          onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+        >
+          ${escapeHtml(p.name)}
+        </button>
+      `
+      )
+      .join("");
+  }
+
+  if (MAINTENANCE_MODE || !searchTerm) {
+    renderSamplePlayer(selectedPlayerName);
+  }
+  renderPlayerHeadToHead();
+}
+
+async function handleQuickPlayerClick(name) {
+  selectedPlayerName = name;
+  const input = document.getElementById("player-search-input");
+  if (input) input.value = name;
+
+  if (MAINTENANCE_MODE) {
+    renderSamplePlayer(name);
+    return;
+  }
+
+  await fetchAndRenderPlayers(name, true);
+}
+
+function renderSamplePlayer(name) {
+  selectedPlayerName = name;
+  const player = SAMPLE_PLAYERS.find((p) => p.name === name) || SAMPLE_PLAYERS[0];
+  const box = document.getElementById("player-profile-box");
+  if (!box) return;
+
+  document.querySelectorAll("#quick-players .quick-pill").forEach((pill) => {
+    pill.classList.toggle("active", pill.textContent.trim() === player.name);
+  });
+
+  box.innerHTML = `
+    <div class="player-header">
+      ${renderPlayerAvatar(player.name, "")}
+      <div>
+        <h3 style="margin:0;">${escapeHtml(player.name)}</h3>
+        <div class="muted-text">${escapeHtml(player.country)} • ${escapeHtml(player.role)} (${MAINTENANCE_MODE ? "Maintenance Sample" : "Live"})</div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Format</th><th>Mat</th><th>Runs / Wkts</th><th>Best / HS</th><th>Avg</th><th>SR / Econ</th></tr></thead>
+        <tbody>
+          <tr><td><strong>ODI</strong></td><td>${player.odi.mat}</td><td><strong>${player.odi.runs}</strong></td><td>${player.odi.hs}</td><td>${player.odi.avg}</td><td>${player.odi.sr}</td></tr>
+          <tr><td><strong>T20I</strong></td><td>${player.t20i.mat}</td><td><strong>${player.t20i.runs}</strong></td><td>${player.t20i.hs}</td><td>${player.t20i.avg}</td><td>${player.t20i.sr}</td></tr>
+          <tr><td><strong>IPL</strong></td><td>${player.ipl.mat}</td><td><strong>${player.ipl.runs}</strong></td><td>${player.ipl.hs}</td><td>${player.ipl.avg}</td><td>${player.ipl.sr}</td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
 
 function applySimulatedResult() {
   const winTeam = document.getElementById("nrr-win-team")?.value;
   const loseTeam = document.getElementById("nrr-lose-team")?.value;
-  const margin = Math.max(0.05, Math.min(2.5, Number(document.getElementById("nrr-margin")?.value || 0.45)));
+  const margin = Math.max(0.05, Math.min(2.5, Number(document.getElementById("nrr-margin")?.value || 0.35)));
   if (!winTeam || !loseTeam || winTeam === loseTeam) return;
 
   simStandingsData = simStandingsData
@@ -2094,7 +2143,127 @@ function renderPointsWhatIfSimulator() {
   `;
 }
 
-// 6. Keyboard Shortcuts (1-5 switch views, / focuses search)
+function renderSecondarySections() {
+  renderMatchesGrid();
+  renderHistoryGrid();
+  renderPlayerStatsSection();
+  renderPointsWhatIfSimulator();
+}
+
+function applyLiveSearch(rawValue) {
+  searchTerm = String(rawValue || "").trim().toLowerCase();
+  renderMatchSelector();
+  renderMatchesGrid();
+  renderHistoryGrid();
+  renderPlayerStatsSection();
+}
+
+function syncMobileBottomNav(activeSectionId) {
+  document.querySelectorAll("#mobile-bottom-nav .mobile-nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-section") === activeSectionId);
+  });
+}
+
+function initMobileBottomNav() {
+  if (document.getElementById("mobile-bottom-nav")) return;
+
+  const sideLinks = [...document.querySelectorAll(".side-link")];
+  if (sideLinks.length === 0) return;
+
+  const navEl = document.createElement("nav");
+  navEl.id = "mobile-bottom-nav";
+  navEl.className = "mobile-bottom-nav";
+  navEl.setAttribute("aria-label", "Mobile section navigation");
+
+  const shortLabel = (text) => {
+    const clean = String(text || "").trim();
+    if (/analysis/i.test(clean)) return "Analysis";
+    if (/live|matches/i.test(clean)) return "Matches";
+    if (/history|archive|results/i.test(clean)) return "History";
+    if (/player/i.test(clean)) return "Players";
+    if (/points|standings|table/i.test(clean)) return "Standings";
+    return clean.split(/\s+/)[0] || "Tab";
+  };
+
+  navEl.innerHTML = sideLinks
+    .map((link) => {
+      const secId = link.getAttribute("data-section") || "";
+      const label = shortLabel(link.textContent);
+      const isActive = link.classList.contains("active");
+      return `
+        <button
+          type="button"
+          class="mobile-nav-btn ${isActive ? "active" : ""}"
+          data-section="${escapeHtml(secId)}"
+          onclick="switchSection('${escapeHtml(secId)}')"
+        >
+          <span>${escapeHtml(label)}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  document.body.appendChild(navEl);
+
+  const currentActive =
+    document.querySelector(".view-section.active")?.id ||
+    sideLinks.find((l) => l.classList.contains("active"))?.getAttribute("data-section") ||
+    "";
+  syncMobileBottomNav(currentActive);
+}
+
+function switchSection(sectionId) {
+  document.querySelectorAll(".view-section").forEach((sec) => sec.classList.remove("active"));
+  document.getElementById(sectionId)?.classList.add("active");
+
+  document.querySelectorAll(".side-link").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-section") === sectionId);
+  });
+
+  syncMobileBottomNav(sectionId);
+}
+
+function renderPwaInstallButton() {
+  const meta = document.querySelector(".topbar-meta") || document.querySelector(".topbar");
+  if (!meta || !deferredPwaPrompt) return;
+
+  let btn = document.getElementById("pwa-install-btn");
+  if (!btn) {
+    btn = document.createElement("button");
+    btn.id = "pwa-install-btn";
+    btn.type = "button";
+    btn.className = "compare-swap-btn";
+    btn.textContent = "Install App";
+    btn.addEventListener("click", async () => {
+      if (!deferredPwaPrompt) return;
+      deferredPwaPrompt.prompt();
+      await deferredPwaPrompt.userChoice;
+      deferredPwaPrompt = null;
+      btn.remove();
+    });
+    meta.appendChild(btn);
+  }
+}
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+  renderPwaInstallButton();
+});
+
+window.addEventListener("appinstalled", () => {
+  deferredPwaPrompt = null;
+  document.getElementById("pwa-install-btn")?.remove();
+});
+
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("./sw.js").catch(() => {
+      // Ignore if unsupported
+    });
+  });
+}
+
 document.addEventListener("keydown", (e) => {
   const tag = (e.target?.tagName || "").toLowerCase();
   if (tag === "input" || tag === "select" || tag === "textarea") return;
@@ -2112,353 +2281,96 @@ document.addEventListener("keydown", (e) => {
   }
 });
 
-// Hook all new widgets into existing render cycle
-const _powerOrigRenderBroadcast = renderBroadcastMatch;
-renderBroadcastMatch = function () {
-  _powerOrigRenderBroadcast();
-  injectWinProbabilityMeter(getActiveMatch());
-};
+document.addEventListener("DOMContentLoaded", () => {
+  applyCreaseLineTheme(activeThemeKey);
+  updateClock();
+  setInterval(updateClock, 30000);
+  updateStatusBadge();
+  renderTopbarThemeSwitcher();
+  initMobileBottomNav();
+  renderBroadcastMatch();
+  renderSecondarySections();
 
-const _powerOrigUpdateBadge = updateStatusBadge;
-updateStatusBadge = function (customLabel = "") {
-  _powerOrigUpdateBadge(customLabel);
-  syncTopbarModeChip();
-};
-
-const _powerOrigRenderSecondary = renderSecondarySections;
-renderSecondarySections = function () {
-  _powerOrigRenderSecondary();
-  renderPlayerHeadToHead();
-  renderPointsWhatIfSimulator();
-};
-
-syncTopbarModeChip();
-injectWinProbabilityMeter(getActiveMatch());
-renderPlayerHeadToHead();
-renderPointsWhatIfSimulator();
-// =========================================================
-// AUTO-WORM GENERATOR FOR ODI / NULL-WORM MATCHES
-// =========================================================
-
-function ensureMatchWormData(m) {
-  if (!m) return m;
-  const isOdi = String(m.format || "").toUpperCase() === "ODI";
-  const maxAxisOvers = isOdi ? 50 : 20;
-
-  const hasValidA = Array.isArray(m.teamAWorm) && m.teamAWorm.some((v) => typeof v === "number");
-  const hasValidB = Array.isArray(m.teamBWorm) && m.teamBWorm.some((v) => typeof v === "number");
-
-  if (!hasValidA) {
-    const builtA = buildFallbackWorm(m.teamA?.score, m.teamA?.overs, true);
-    m.teamAWorm = builtA.worm;
-  }
-  if (!hasValidB) {
-    const builtB = buildFallbackWorm(m.teamB?.score, m.teamB?.overs, false);
-    m.teamBWorm = builtB.worm;
+  if (!MAINTENANCE_MODE) {
+    loadLiveApiData();
   }
 
-  const targetLen = Math.max(maxAxisOvers, m.teamAWorm?.length || 0, m.teamBWorm?.length || 0);
-  m.oversAxis = Array.from({ length: targetLen }, (_, i) => i + 1);
-  while ((m.teamAWorm?.length || 0) < targetLen) m.teamAWorm.push(null);
-  while ((m.teamBWorm?.length || 0) < targetLen) m.teamBWorm.push(null);
+  document.querySelectorAll(".side-link").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      switchSection(btn.getAttribute("data-section"));
+    });
+  });
 
-  return m;
-}
+  document.getElementById("global-search")?.addEventListener("input", (e) => {
+    const val = e.target.value;
+    const playerInput = document.getElementById("player-search-input");
+    if (playerInput && playerInput.value !== val) playerInput.value = val;
+    applyLiveSearch(val);
+  });
 
-const _origRenderGameProgressChart = renderGameProgressChart;
-renderGameProgressChart = function (m) {
-  _origRenderGameProgressChart(ensureMatchWormData(m));
-};
+  document.getElementById("player-search-input")?.addEventListener("input", (e) => {
+    const val = e.target.value;
+    const globalInput = document.getElementById("global-search");
+    if (globalInput && globalInput.value !== val) globalInput.value = val;
+    applyLiveSearch(val);
+  });
 
-const _origGetActiveMatch = getActiveMatch;
-getActiveMatch = function () {
-  return ensureMatchWormData(_origGetActiveMatch());
-};
-
-if (typeof getActiveMatch === "function") {
-  renderGameProgressChart(getActiveMatch());
-}
-// =========================================================
-// BROADCAST STUDIO EXPANSION PACK: 4 ZERO-API-HIT FEATURES
-// =========================================================
-
-const CREASELINE_THEMES = {
-  cyan: { label: "Cyan Broadcast", accent: "#38bdf8", accent2: "#f59e0b" },
-  emerald: { label: "Stadium Emerald", accent: "#34d399", accent2: "#fbbf24" },
-  gold: { label: "Sunset Gold", accent: "#fbbf24", accent2: "#38bdf8" }
-};
-
-let activeThemeKey = localStorage.getItem("creaseline_theme") || "cyan";
-let customOverBalls = [];
-
-function applyCreaseLineTheme(key) {
-  const theme = CREASELINE_THEMES[key] || CREASELINE_THEMES.cyan;
-  activeThemeKey = CREASELINE_THEMES[key] ? key : "cyan";
-  document.documentElement.style.setProperty("--accent", theme.accent);
-  document.documentElement.style.setProperty("--accent-2", theme.accent2);
-  try {
-    localStorage.setItem("creaseline_theme", activeThemeKey);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
-function renderTopbarThemeSwitcher() {
-  const meta = document.querySelector(".topbar-meta") || document.querySelector(".topbar");
-  if (!meta) return;
-
-  let sel = document.getElementById("theme-select-chip");
-  if (!sel) {
-    sel = document.createElement("select");
-    sel.id = "theme-select-chip";
-    sel.className = "theme-select-chip";
-    sel.setAttribute("aria-label", "Broadcast Theme");
-    sel.innerHTML = Object.entries(CREASELINE_THEMES)
-      .map(([k, v]) => `<option value="${k}">${escapeHtml(v.label)}</option>`)
-      .join("");
-    sel.addEventListener("change", (e) => applyCreaseLineTheme(e.target.value));
-    meta.appendChild(sel);
-  }
-  sel.value = activeThemeKey;
-}
-
-// 1. One-Click Copy Match Summary
-async function copyActiveMatchSummary() {
-  const m = getActiveMatch();
-  const btn = document.getElementById("copy-summary-btn");
-  const text = [
-    `CreaseLine Broadcast — ${m.series}`,
-    `${m.teamA.name} (${m.teamA.code}): ${m.teamA.score} (${m.teamA.overs} ov)`,
-    `${m.teamB.name} (${m.teamB.code}): ${m.teamB.score} (${m.teamB.overs} ov)`,
-    `Status: ${m.targetLine} | CRR: ${m.crr} | RRR: ${m.rrr}`,
-    `Venue: ${m.venue} (${m.date})`
-  ].join("\n");
-
-  try {
-    await navigator.clipboard.writeText(text);
-    if (btn) {
-      btn.textContent = "Copied!";
-      setTimeout(() => {
-        btn.textContent = "Copy Summary";
-      }, 1800);
-    }
-  } catch {
-    if (btn) btn.textContent = "Copy Failed";
-  }
-}
-
-function injectCopySummaryButton() {
-  const banner = document.getElementById("match-banner");
-  if (!banner) return;
-
-  let btn = document.getElementById("copy-summary-btn");
-  if (!btn) {
-    btn = document.createElement("button");
-    btn.id = "copy-summary-btn";
-    btn.type = "button";
-    btn.className = "compare-swap-btn";
-    btn.textContent = "Copy Summary";
-    btn.addEventListener("click", copyActiveMatchSummary);
-    const rightCol = banner.lastElementChild || banner;
-    rightCol.appendChild(document.createElement("br"));
-    rightCol.appendChild(btn);
-  }
-}
-
-// 2. Interactive Over-by-Over Ball & Run Log Builder
-function addCustomBall(token) {
-  customOverBalls.push(token);
-  renderBallLogBuilder();
-}
-
-function undoCustomBall() {
-  customOverBalls.pop();
-  renderBallLogBuilder();
-}
-
-function clearCustomBalls() {
-  customOverBalls = [];
-  renderBallLogBuilder();
-}
-
-function pushOverRunsToSimulator() {
-  const stats = computeCustomOverStats();
-  const scoreInput = document.getElementById("sim-score");
-  if (scoreInput) {
-    scoreInput.value = Number(scoreInput.value || 0) + stats.runs;
-    if (typeof recalcChaseSimulator === "function") recalcChaseSimulator();
-  }
-}
-
-function computeCustomOverStats() {
-  let runs = 0;
-  let wickets = 0;
-  let boundaries = 0;
-  let legalBalls = 0;
-
-  customOverBalls.forEach((b) => {
-    if (b === "W") {
-      wickets++;
-      legalBalls++;
-    } else if (b === "Wd" || b === "Nb") {
-      runs += 1;
+  document.getElementById("player-search-form")?.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const val = (document.getElementById("player-search-input")?.value || "").trim();
+    if (!val) return;
+    applyLiveSearch(val);
+    if (!MAINTENANCE_MODE) {
+      fetchAndRenderPlayers(val, true);
     } else {
-      const val = Number(b) || 0;
-      runs += val;
-      legalBalls++;
-      if (val === 4 || val === 6) boundaries++;
+      const match = SAMPLE_PLAYERS.find((p) => p.name.toLowerCase().includes(val.toLowerCase()));
+      renderSamplePlayer(match ? match.name : val);
     }
   });
 
-  const oversText = `${Math.floor(legalBalls / 6)}.${legalBalls % 6}`;
-  return { runs, wickets, boundaries, legalBalls, oversText };
-}
+  document.querySelectorAll("[data-filter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-filter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeMatchFilter = btn.getAttribute("data-filter") || "ALL";
+      renderMatchesGrid();
+    });
+  });
 
-function renderBallLogBuilder() {
-  const simCard = document.getElementById("sim-widget-card");
-  if (!simCard) return;
+  document.querySelectorAll("[data-hfilter]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      document.querySelectorAll("[data-hfilter]").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeHistoryFilter = btn.getAttribute("data-hfilter") || "ALL";
+      renderHistoryGrid();
+    });
+  });
 
-  let card = document.getElementById("ball-log-studio-card");
-  if (!card) {
-    card = document.createElement("div");
-    card.id = "ball-log-studio-card";
-    card.className = "studio-card";
-    simCard.insertAdjacentElement("afterend", card);
-  }
+  document.getElementById("load-history-btn")?.addEventListener("click", () => {
+    loadHistoryArchive(false);
+  });
 
-  const stats = computeCustomOverStats();
-  const pillsHtml = customOverBalls.length
-    ? customOverBalls
-        .map((b) => {
-          const cls = b === "4" ? "ball-4" : b === "6" ? "ball-6" : b === "W" ? "ball-w" : "";
-          return `<span class="ball-pill ${cls}">${escapeHtml(b)}</span>`;
-        })
-        .join("")
-    : `<span class="muted-text">Tap ball outcomes below to simulate an over</span>`;
+  document.getElementById("more-history-btn")?.addEventListener("click", () => {
+    loadHistoryArchive(true);
+  });
 
-  card.innerHTML = `
-    <div class="compare-header-row">
-      <strong style="font-size:13px;color:var(--accent);">Ball-by-Ball Over Builder</strong>
-      <div class="compare-header-actions">
-        <button type="button" class="compare-swap-btn" onclick="pushOverRunsToSimulator()">+ Add to Chase Sim</button>
-        <button type="button" class="compare-swap-btn" onclick="undoCustomBall()">Undo</button>
-        <button type="button" class="compare-swap-btn" onclick="clearCustomBalls()">Clear</button>
-      </div>
-    </div>
-    <div class="ball-pills-row" style="margin-top:10px;">${pillsHtml}</div>
-    <div class="ball-pad-grid">
-      <button type="button" class="ball-pad-btn" onclick="addCustomBall('0')">0</button>
-      <button type="button" class="ball-pad-btn" onclick="addCustomBall('1')">1</button>
-      <button type="button" class="ball-pad-btn" onclick="addCustomBall('2')">2</button>
-      <button type="button" class="ball-pad-btn" onclick="addCustomBall('3')">3</button>
-      <button type="button" class="ball-pad-btn boundary" onclick="addCustomBall('4')">4</button>
-      <button type="button" class="ball-pad-btn boundary" onclick="addCustomBall('6')">6</button>
-      <button type="button" class="ball-pad-btn wicket" onclick="addCustomBall('W')">W</button>
-      <button type="button" class="ball-pad-btn" onclick="addCustomBall('Wd')">Wd</button>
-      <button type="button" class="ball-pad-btn" onclick="addCustomBall('Nb')">Nb</button>
-    </div>
-    <div class="sim-output-strip">
-      <span>Over Tally: <strong>${stats.runs}/${stats.wickets}</strong> (${stats.oversText} ov)</span>
-      <span>Boundaries: <strong>${stats.boundaries}</strong></span>
-    </div>
-  `;
-}
+  document.getElementById("chart-mode-select")?.addEventListener("change", (e) => {
+    chartMode = e.target.value;
+    renderGameProgressChart(getActiveMatch());
+  });
 
-// 3. Per-Match Analyst Notes & Bookmarks (localStorage)
-function getMatchNotes(matchId) {
-  try {
-    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
-    return Array.isArray(all[matchId]) ? all[matchId] : [];
-  } catch {
-    return [];
-  }
-}
+  document.getElementById("toggle-full-sc-btn")?.addEventListener("click", () => {
+    fullScorecardExpanded = !fullScorecardExpanded;
+    renderFullScorecard(getActiveMatch());
+  });
 
-function saveMatchNote() {
-  const input = document.getElementById("match-note-input");
-  const text = String(input?.value || "").trim();
-  if (!text) return;
-
-  const m = getActiveMatch();
-  try {
-    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
-    const list = Array.isArray(all[m.id]) ? all[m.id] : [];
-    list.unshift({ id: Date.now(), text, time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) });
-    all[m.id] = list.slice(0, 15);
-    localStorage.setItem("creaseline_match_notes", JSON.stringify(all));
-  } catch {
-    // Ignore storage errors
-  }
-
-  if (input) input.value = "";
-  renderMatchNotesCard();
-}
-
-function deleteMatchNote(noteId) {
-  const m = getActiveMatch();
-  try {
-    const all = JSON.parse(localStorage.getItem("creaseline_match_notes") || "{}");
-    const list = Array.isArray(all[m.id]) ? all[m.id] : [];
-    all[m.id] = list.filter((n) => n.id !== noteId);
-    localStorage.setItem("creaseline_match_notes", JSON.stringify(all));
-  } catch {
-    // Ignore storage errors
-  }
-  renderMatchNotesCard();
-}
-
-function renderMatchNotesCard() {
-  const anchor = document.getElementById("compare-section-card") || document.getElementById("full-scorecard-box");
-  if (!anchor) return;
-
-  let card = document.getElementById("match-notes-studio-card");
-  if (!card) {
-    card = document.createElement("div");
-    card.id = "match-notes-studio-card";
-    card.className = "studio-card";
-    anchor.insertAdjacentElement("afterend", card);
-  }
-
-  const m = getActiveMatch();
-  const notes = getMatchNotes(m.id);
-
-  const notesHtml = notes.length
-    ? notes
-        .map(
-          (n) => `
-          <div class="note-item">
-            <span><strong>[${escapeHtml(n.time)}]</strong> ${escapeHtml(n.text)}</span>
-            <button type="button" class="compare-swap-btn" onclick="deleteMatchNote(${n.id})">✕</button>
-          </div>
-        `
-        )
-        .join("")
-    : `<div class="muted-text" style="margin-top:8px;">No saved analyst notes for ${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)} yet.</div>`;
-
-  card.innerHTML = `
-    <div class="compare-header-row">
-      <strong style="font-size:13px;color:var(--accent);">Match Analyst Notes (${escapeHtml(m.teamA.code)} vs ${escapeHtml(m.teamB.code)})</strong>
-      <span class="muted-text" style="font-size:11px;">Saved Locally</span>
-    </div>
-    <div class="notes-row">
-      <input id="match-note-input" class="notes-input" type="text" placeholder="Add key over, turning point, or player note..." onkeydown="if(event.key==='Enter'){event.preventDefault();saveMatchNote();}" />
-      <button type="button" class="match-pill active" onclick="saveMatchNote()">Save Note</button>
-    </div>
-    ${notesHtml}
-  `;
-}
-
-// Wire Studio Expansion into Render Cycle
-const _studioOrigRenderBroadcast = renderBroadcastMatch;
-renderBroadcastMatch = function () {
-  _studioOrigRenderBroadcast();
-  injectCopySummaryButton();
-  renderBallLogBuilder();
-  renderMatchNotesCard();
-};
-
-applyCreaseLineTheme(activeThemeKey);
-renderTopbarThemeSwitcher();
-injectCopySummaryButton();
-renderBallLogBuilder();
-renderMatchNotesCard();
+  document.getElementById("toggle-maint-btn")?.addEventListener("click", () => {
+    MAINTENANCE_MODE = !MAINTENANCE_MODE;
+    updateStatusBadge();
+    renderBroadcastMatch();
+    renderSecondarySections();
+    if (!MAINTENANCE_MODE) {
+      loadLiveApiData();
+    }
+  });
+});
