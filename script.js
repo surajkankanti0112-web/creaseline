@@ -2136,3 +2136,45 @@ syncTopbarModeChip();
 injectWinProbabilityMeter(getActiveMatch());
 renderPlayerHeadToHead();
 renderPointsWhatIfSimulator();
+// =========================================================
+// AUTO-WORM GENERATOR FOR ODI / NULL-WORM MATCHES
+// =========================================================
+
+function ensureMatchWormData(m) {
+  if (!m) return m;
+  const isOdi = String(m.format || "").toUpperCase() === "ODI";
+  const maxAxisOvers = isOdi ? 50 : 20;
+
+  const hasValidA = Array.isArray(m.teamAWorm) && m.teamAWorm.some((v) => typeof v === "number");
+  const hasValidB = Array.isArray(m.teamBWorm) && m.teamBWorm.some((v) => typeof v === "number");
+
+  if (!hasValidA) {
+    const builtA = buildFallbackWorm(m.teamA?.score, m.teamA?.overs, true);
+    m.teamAWorm = builtA.worm;
+  }
+  if (!hasValidB) {
+    const builtB = buildFallbackWorm(m.teamB?.score, m.teamB?.overs, false);
+    m.teamBWorm = builtB.worm;
+  }
+
+  const targetLen = Math.max(maxAxisOvers, m.teamAWorm?.length || 0, m.teamBWorm?.length || 0);
+  m.oversAxis = Array.from({ length: targetLen }, (_, i) => i + 1);
+  while ((m.teamAWorm?.length || 0) < targetLen) m.teamAWorm.push(null);
+  while ((m.teamBWorm?.length || 0) < targetLen) m.teamBWorm.push(null);
+
+  return m;
+}
+
+const _origRenderGameProgressChart = renderGameProgressChart;
+renderGameProgressChart = function (m) {
+  _origRenderGameProgressChart(ensureMatchWormData(m));
+};
+
+const _origGetActiveMatch = getActiveMatch;
+getActiveMatch = function () {
+  return ensureMatchWormData(_origGetActiveMatch());
+};
+
+if (typeof getActiveMatch === "function") {
+  renderGameProgressChart(getActiveMatch());
+}
