@@ -2661,3 +2661,260 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+// =========================================================
+// 11-PLAYER PLAYING XI & C / VC BUILDER (LOCALSTORAGE)
+// =========================================================
+
+const PLAYING_XI_STORAGE_KEY = "creaseline_playing_xi";
+const MAX_PLAYING_XI = 11;
+
+function loadPlayingXiState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLAYING_XI_STORAGE_KEY) || "null");
+    if (raw && Array.isArray(raw.players)) {
+      return {
+        squadName: String(raw.squadName || "CreaseLine XI"),
+        players: raw.players.slice(0, MAX_PLAYING_XI),
+        captain: raw.captain || "",
+        viceCaptain: raw.viceCaptain || ""
+      };
+    }
+  } catch {
+    // Ignore storage parse errors
+  }
+
+  const starter = (typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [])
+    .slice(0, MAX_PLAYING_XI)
+    .map((p) => p.name);
+
+  return {
+    squadName: "CreaseLine XI",
+    players: starter,
+    captain: starter[0] || "",
+    viceCaptain: starter[1] || ""
+  };
+}
+
+let playingXiState = loadPlayingXiState();
+
+function savePlayingXiState() {
+  try {
+    localStorage.setItem(PLAYING_XI_STORAGE_KEY, JSON.stringify(playingXiState));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function addPlayerToPlayingXi(name) {
+  const clean = String(name || "").trim();
+  if (!clean) return;
+  if (playingXiState.players.includes(clean)) return;
+  if (playingXiState.players.length >= MAX_PLAYING_XI) return;
+
+  playingXiState.players.push(clean);
+  if (!playingXiState.captain) playingXiState.captain = clean;
+  else if (!playingXiState.viceCaptain && playingXiState.captain !== clean) {
+    playingXiState.viceCaptain = clean;
+  }
+
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function removePlayerFromPlayingXi(name) {
+  playingXiState.players = playingXiState.players.filter((p) => p !== name);
+  if (playingXiState.captain === name) {
+    playingXiState.captain = playingXiState.players[0] || "";
+  }
+  if (playingXiState.viceCaptain === name || playingXiState.viceCaptain === playingXiState.captain) {
+    playingXiState.viceCaptain =
+      playingXiState.players.find((p) => p !== playingXiState.captain) || "";
+  }
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function setXiCaptain(name) {
+  playingXiState.captain = name;
+  if (playingXiState.viceCaptain === name) {
+    playingXiState.viceCaptain =
+      playingXiState.players.find((p) => p !== name) || "";
+  }
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function setXiViceCaptain(name) {
+  if (playingXiState.captain === name) return;
+  playingXiState.viceCaptain = playingXiState.viceCaptain === name ? "" : name;
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function clearPlayingXi() {
+  playingXiState.players = [];
+  playingXiState.captain = "";
+  playingXiState.viceCaptain = "";
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function addCustomXiFromInput() {
+  const input = document.getElementById("xi-custom-name-input");
+  if (!input) return;
+  addPlayerToPlayingXi(input.value);
+  input.value = "";
+}
+
+async function copyPlayingXiToClipboard() {
+  const btn = document.getElementById("xi-copy-btn");
+  const lines = [
+    `${playingXiState.squadName} (${playingXiState.players.length}/${MAX_PLAYING_XI})`,
+    ...playingXiState.players.map((p, idx) => {
+      const tag =
+        p === playingXiState.captain
+          ? " (C - 2x)"
+          : p === playingXiState.viceCaptain
+          ? " (VC - 1.5x)"
+          : "";
+      return `${idx + 1}. ${p}${tag}`;
+    })
+  ];
+
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    if (btn) {
+      btn.textContent = "Copied XI!";
+      setTimeout(() => {
+        btn.textContent = "Copy XI";
+      }, 1800);
+    }
+  } catch {
+    if (btn) btn.textContent = "Copy Failed";
+  }
+}
+
+function renderPlayingXiBuilder() {
+  const playersView = document.getElementById("players-view");
+  if (!playersView) return;
+
+  let card = document.getElementById("xi-builder-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "xi-builder-card";
+    card.className = "xi-builder-card";
+    playersView.appendChild(card);
+  }
+
+  const rosterNames = (typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : []).map((p) => p.name);
+  const availablePills = rosterNames
+    .filter((n) => !playingXiState.players.includes(n))
+    .map(
+      (n) => `
+      <button
+        type="button"
+        class="quick-pill"
+        ${playingXiState.players.length >= MAX_PLAYING_XI ? "disabled" : ""}
+        onclick="addPlayerToPlayingXi('${escapeHtml(n)}')"
+      >
+        + ${escapeHtml(n)}
+      </button>
+    `
+    )
+    .join("");
+
+  const rowsHtml = playingXiState.players.length
+    ? playingXiState.players
+        .map((playerName, idx) => {
+          const isC = playingXiState.captain === playerName;
+          const isVc = playingXiState.viceCaptain === playerName;
+          return `
+            <div class="xi-slot-row">
+              <div class="xi-slot-left">
+                <span class="xi-slot-num">#${idx + 1}</span>
+                <strong>${escapeHtml(playerName)}</strong>
+                ${isC ? `<span class="live-tag">C (2x)</span>` : ""}
+                ${isVc ? `<span class="live-tag" style="color:var(--accent-2);border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.14);">VC (1.5x)</span>` : ""}
+              </div>
+              <div class="xi-slot-actions">
+                <button
+                  type="button"
+                  class="xi-role-btn ${isC ? "is-c" : ""}"
+                  onclick="setXiCaptain('${escapeHtml(playerName)}')"
+                >
+                  C
+                </button>
+                <button
+                  type="button"
+                  class="xi-role-btn ${isVc ? "is-vc" : ""}"
+                  onclick="setXiViceCaptain('${escapeHtml(playerName)}')"
+                >
+                  VC
+                </button>
+                <button
+                  type="button"
+                  class="xi-role-btn"
+                  onclick="removePlayerFromPlayingXi('${escapeHtml(playerName)}')"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("")
+    : `<div class="muted-text">No players selected yet. Add up to 11 players from the roster or type a name above.</div>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <div>
+        <strong style="font-size:14px;color:var(--accent);">Playing XI &amp; Captain / Vice-Captain Selector</strong>
+        <div class="muted-text">
+          Selected: <strong>${playingXiState.players.length} / ${MAX_PLAYING_XI}</strong> •
+          C: <strong>${escapeHtml(playingXiState.captain || "None")}</strong> •
+          VC: <strong>${escapeHtml(playingXiState.viceCaptain || "None")}</strong>
+        </div>
+      </div>
+      <div class="compare-header-actions">
+        <button id="xi-copy-btn" type="button" class="compare-swap-btn" onclick="copyPlayingXiToClipboard()">Copy XI</button>
+        <button type="button" class="compare-swap-btn" onclick="clearPlayingXi()">Clear XI</button>
+      </div>
+    </div>
+
+    <div class="xi-add-row">
+      <input
+        id="xi-custom-name-input"
+        class="notes-input"
+        type="text"
+        placeholder="Add any custom player name (up to 11)..."
+        onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomXiFromInput();}"
+      />
+      <button
+        type="button"
+        class="match-pill active"
+        ${playingXiState.players.length >= MAX_PLAYING_XI ? "disabled" : ""}
+        onclick="addCustomXiFromInput()"
+      >
+        Add Player
+      </button>
+    </div>
+
+    ${availablePills ? `<div class="xi-roster-pool">${availablePills}</div>` : ""}
+
+    <div class="xi-list">${rowsHtml}</div>
+  `;
+}
+
+const _xiOrigRenderSecondary = typeof renderSecondarySections === "function" ? renderSecondarySections : null;
+if (_xiOrigRenderSecondary) {
+  renderSecondarySections = function () {
+    _xiOrigRenderSecondary();
+    renderPlayingXiBuilder();
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderPlayingXiBuilder);
+} else {
+  renderPlayingXiBuilder();
+}
