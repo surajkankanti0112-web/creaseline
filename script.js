@@ -2374,3 +2374,151 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+// =========================================================
+// FIRST-INNINGS SCORE & TARGET PREDICTOR (0 API HITS)
+// =========================================================
+
+function computeScorePredictions() {
+  const runs = Math.max(0, Number(document.getElementById("pred-runs")?.value || 0));
+  const wkts = Math.min(10, Math.max(0, Number(document.getElementById("pred-wkts")?.value || 0)));
+  const ovInput = Math.max(0, Number(document.getElementById("pred-overs")?.value || 0));
+  const maxOv = Math.max(1, Number(document.getElementById("pred-max-overs")?.value || 20));
+
+  const wholeOv = Math.floor(ovInput);
+  const ballsPart = Math.min(5, Math.round((ovInput - wholeOv) * 10));
+  const ballsBowled = wholeOv * 6 + ballsPart;
+  const totalBalls = maxOv * 6;
+  const ballsLeft = Math.max(0, totalBalls - ballsBowled);
+
+  const crr = ballsBowled > 0 ? (runs * 6) / ballsBowled : 0;
+  const wicketsPenalty = Math.max(0.65, 1 - wkts * 0.035);
+
+  const linearTotal = ballsBowled > 0 ? Math.round(runs + (crr * ballsLeft) / 6) : runs;
+  const accelTotal = ballsBowled > 0 ? Math.round(runs + ((crr * 1.25 * wicketsPenalty) * ballsLeft) / 6) : runs;
+  const safeTotal = ballsBowled > 0 ? Math.round(runs + ((crr * 0.9 * wicketsPenalty) * ballsLeft) / 6) : runs;
+
+  return {
+    crr: crr.toFixed(2),
+    ballsLeft,
+    safeTotal,
+    linearTotal,
+    accelTotal
+  };
+}
+
+function recalcScorePredictor() {
+  const out = document.getElementById("pred-output-wrap");
+  if (!out) return;
+
+  const p = computeScorePredictions();
+  out.innerHTML = `
+    <div class="sim-output-strip">
+      <span>Current RR: <strong>${p.crr}</strong></span>
+      <span>Balls Remaining: <strong>${p.ballsLeft}</strong></span>
+    </div>
+    <div class="predictor-cards-row">
+      <div class="pred-tier-box">
+        <div class="pred-tier-label">Conservative (0.9x)</div>
+        <div class="pred-tier-score">${p.safeTotal}</div>
+        <div class="pred-tier-target">Target: ${p.safeTotal + 1}</div>
+      </div>
+      <div class="pred-tier-box featured">
+        <div class="pred-tier-label">At Current Pace</div>
+        <div class="pred-tier-score">${p.linearTotal}</div>
+        <div class="pred-tier-target">Target: ${p.linearTotal + 1}</div>
+      </div>
+      <div class="pred-tier-box">
+        <div class="pred-tier-label">Death Surge (1.25x)</div>
+        <div class="pred-tier-score">${p.accelTotal}</div>
+        <div class="pred-tier-target">Target: ${p.accelTotal + 1}</div>
+      </div>
+    </div>
+  `;
+}
+
+function applyPredictedTargetToChase(mode = "linear") {
+  const p = computeScorePredictions();
+  const chosenTotal = mode === "accel" ? p.accelTotal : mode === "safe" ? p.safeTotal : p.linearTotal;
+  const predictedTarget = chosenTotal + 1;
+
+  activeSimTab = "chase";
+  renderChaseSimulator(getActiveMatch());
+
+  const targetInput = document.getElementById("sim-target");
+  const scoreInput = document.getElementById("sim-score");
+  const oversInput = document.getElementById("sim-overs");
+  if (targetInput) targetInput.value = predictedTarget;
+  if (scoreInput) scoreInput.value = 0;
+  if (oversInput) oversInput.value = 0;
+  recalcChaseSimulator();
+}
+
+const _predOrigRenderChaseSimulator = renderChaseSimulator;
+renderChaseSimulator = function (matchObj) {
+  if (activeSimTab !== "predict") {
+    _predOrigRenderChaseSimulator(matchObj);
+    const tabsRow = document.querySelector("#sim-widget-card .tool-tabs-row");
+    if (tabsRow && !tabsRow.querySelector("[data-tab='predict']")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "tool-tab-btn";
+      btn.setAttribute("data-tab", "predict");
+      btn.textContent = "Score Predictor";
+      btn.onclick = () => switchBroadcastToolTab("predict");
+      tabsRow.insertBefore(btn, tabsRow.firstChild);
+    }
+    return;
+  }
+
+  const scoreCard = document.getElementById("score-summary-card");
+  if (!scoreCard) return;
+
+  let simCard = document.getElementById("sim-widget-card");
+  if (!simCard) {
+    simCard = document.createElement("div");
+    simCard.id = "sim-widget-card";
+    simCard.className = "sim-widget-card";
+    scoreCard.insertAdjacentElement("afterend", simCard);
+  }
+
+  const parsedRuns = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["92"])[0], 10);
+  const parsedWkts = parseInt((matchObj?.teamA?.score?.match(/\/(\d+)/) || ["", "2"])[1], 10);
+  const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 11.2;
+  const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
+
+  simCard.innerHTML = `
+    <div class="tool-tabs-row">
+      <button type="button" class="tool-tab-btn active" data-tab="predict" onclick="switchBroadcastToolTab('predict')">Score Predictor</button>
+      <button type="button" class="tool-tab-btn" onclick="switchBroadcastToolTab('chase')">Chase Calculator</button>
+      <button type="button" class="tool-tab-btn" onclick="switchBroadcastToolTab('dls')">DLS Rain Target</button>
+      <button type="button" class="tool-tab-btn" onclick="switchBroadcastToolTab('cache')">Cache &amp; Shortcuts</button>
+    </div>
+    <div class="sim-grid">
+      <div class="sim-field">
+        <label for="pred-runs">Current Runs</label>
+        <input id="pred-runs" type="number" min="0" value="${parsedRuns}" oninput="recalcScorePredictor()" />
+      </div>
+      <div class="sim-field">
+        <label for="pred-wkts">Wickets Lost</label>
+        <input id="pred-wkts" type="number" min="0" max="10" value="${parsedWkts}" oninput="recalcScorePredictor()" />
+      </div>
+      <div class="sim-field">
+        <label for="pred-overs">Overs Bowled</label>
+        <input id="pred-overs" type="number" step="0.1" min="0.1" max="${maxOvers}" value="${Math.min(maxOvers, parsedOvers)}" oninput="recalcScorePredictor()" />
+      </div>
+      <div class="sim-field">
+        <label for="pred-max-overs">Innings Overs</label>
+        <input id="pred-max-overs" type="number" min="1" max="50" value="${maxOvers}" oninput="recalcScorePredictor()" />
+      </div>
+    </div>
+    <div id="pred-output-wrap"></div>
+    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
+      <button type="button" class="compare-swap-btn" onclick="applyPredictedTargetToChase('linear')">Simulate Chasing Pace Target →</button>
+      <button type="button" class="compare-swap-btn" onclick="applyPredictedTargetToChase('accel')">Simulate Death Surge Target →</button>
+    </div>
+  `;
+
+  recalcScorePredictor();
+};
+
+renderChaseSimulator(getActiveMatch());
