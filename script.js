@@ -3393,4 +3393,401 @@ if (_fmtOrigRenderPlayersSection) {
 
 if (document.getElementById("quick-players")) {
   renderPlayerStatsSection();
+}// =========================================================
+// IPL RECORDS, STATS, SQUADS, AUCTION & ANALYSIS (0 HITS)
+// =========================================================
+
+let activeIplHubTab = "records";
+let selectedIplSquadCode = "SRH";
+
+const IPL_HUB_DATA = {
+  records: [
+    {
+      title: "Batting Milestones & 2026 Leaders",
+      rows: [
+        ["Most Career Runs", "Virat Kohli (9,336)"],
+        ["2026 Run Leader", "Vaibhav Sooryavanshi (776)"],
+        ["Highest Individual Score", "Chris Gayle (175*)"],
+        ["2026 Top Score", "KL Rahul (152*)"],
+        ["Highest Chase Target", "PBKS chased 265 vs DC (2026)"]
+      ]
+    },
+    {
+      title: "Bowling & Franchise Records",
+      rows: [
+        ["Most Career Wickets", "Yuzvendra Chahal (233)"],
+        ["2026 Wicket Leader", "Kagiso Rabada (29)"],
+        ["Best Bowling Figures", "Alzarri Joseph (6/12)"],
+        ["Defending Champion", "RCB (2026 Title vs GT)"],
+        ["Lowest Team Total", "RCB — 49 vs KKR (2017)"]
+      ]
+    }
+  ],
+  stats: [
+    {
+      title: "Top Run-Scorers (2026)",
+      rows: [
+        ["1. Vaibhav Sooryavanshi", "776 runs"],
+        ["2. Shubman Gill", "732 runs"],
+        ["3. Sai Sudharsan", "722 runs"],
+        ["4. Virat Kohli", "675 runs"],
+        ["5. Heinrich Klaasen", "624 runs"]
+      ]
+    },
+    {
+      title: "Top Wicket-Takers (2026)",
+      rows: [
+        ["1. Kagiso Rabada", "29 wkts"],
+        ["2. Bhuvneshwar Kumar", "28 wkts"],
+        ["3. Jofra Archer", "25 wkts"],
+        ["4. Rashid Khan / Anshul Kamboj", "21 wkts"]
+      ]
+    },
+    {
+      title: "Sixes & Strike Rates (2026)",
+      rows: [
+        ["Most Sixes", "Vaibhav Sooryavanshi (72)"],
+        ["2nd Most Sixes", "Abhishek Sharma (43)"],
+        ["Most Fours", "Sai Sudharsan (75)"],
+        ["Best Economy (Top Bowl)", "Sunil Narine (6.65)"]
+      ]
+    }
+  ],
+  squads: {
+    SRH: {
+      name: "Sunrisers Hyderabad",
+      purse: "₹40.15 Cr",
+      count: "18 retained",
+      players: [
+        "Abhishek Sharma", "Heinrich Klaasen", "Ishan Kishan", "Nitish Kumar Reddy",
+        "Pat Cummins*", "Aniket Verma", "Brydon Carse*", "Eshan Malinga*",
+        "Harsh Dubey", "Khaleel Ahmed (T)", "Nathan Ellis* (T)", "T. Natarajan (T)",
+        "Krains Fuletra", "Praful Hinge", "Sakib Hussain", "Salil Arora",
+        "Shivang Kumar", "Smaran Ravichandran"
+      ],
+      releasedNote: "Travis Head & Liam Livingstone among major departures; Khaleel Ahmed, Nathan Ellis & T. Natarajan traded in."
+    },
+    RCB: {
+      name: "Royal Challengers Bengaluru",
+      purse: "₹14.15 Cr",
+      count: "20 retained",
+      players: [
+        "Virat Kohli", "Rajat Patidar", "Phil Salt*", "Josh Hazlewood*",
+        "Bhuvneshwar Kumar", "Jitesh Sharma", "Krunal Pandya", "Venkatesh Iyer",
+        "Tim David*", "Yash Dayal", "Rasikh Dar", "Suyash Sharma",
+        "Devdutt Padikkal", "Jacob Duffy*", "Jordan Cox*", "Nuwan Thushara*",
+        "Romario Shepherd*", "Abhinandan Singh", "Kanishk Chouhan", "Vicky Ostwal"
+      ],
+      releasedNote: "Defending 2026 champions carrying a 20-player core and 7 overseas players into Goa."
+    },
+    GT: {
+      name: "Gujarat Titans",
+      purse: "₹8.75 Cr",
+      count: "22 retained",
+      players: [
+        "Shubman Gill", "Sai Sudharsan", "Rashid Khan*", "Kagiso Rabada*",
+        "Jos Buttler*", "Mohammed Siraj", "Prasidh Krishna", "Washington Sundar",
+        "Harshal Patel (T)", "Gurnoor Singh Brar", "Glenn Phillips*", "Jason Holder*",
+        "R. Sai Kishore", "Rahul Tewatia", "Anuj Rawat", "Ashok Sharma"
+      ],
+      releasedNote: "Highest retention count (22) with Harshal Patel traded in and smallest remaining purse (₹8.75 Cr)."
+    },
+    MI: {
+      name: "Mumbai Indians",
+      purse: "₹30.25 Cr",
+      count: "16 retained",
+      players: [
+        "Rohit Sharma", "Jasprit Bumrah", "Suryakumar Yadav", "Tilak Varma",
+        "Arshdeep Singh (T)", "Quinton de Kock*", "Ryan Rickelton*", "Mitchell Santner*",
+        "Will Jacks*", "Shardul Thakur", "Sherfane Rutherford*", "Corbin Bosch*",
+        "Naman Dhir", "Ashwani Kumar", "Raghu Sharma", "Raj Angad Bawa"
+      ],
+      releasedNote: "13 players released; Hardik Pandya traded out and Arshdeep Singh brought in."
+    },
+    CSK: {
+      name: "Chennai Super Kings",
+      purse: "₹28.05 Cr",
+      count: "19 retained",
+      players: [
+        "Ruturaj Gaikwad", "Sanju Samson", "Shivam Dube", "Noor Ahmad*",
+        "Dewald Brevis*", "Liam Livingstone* (T)", "Jack Edwards* (T)", "Jamie Overton*",
+        "Akeal Hosein*", "Anshul Kamboj", "Ayush Mhatre", "Mukesh Choudhary",
+        "Rahul Chahar", "Sarfaraz Khan", "Urvil Patel", "Kartik Sharma"
+      ],
+      releasedNote: "MS Dhoni released ahead of the 2027 cycle; Liam Livingstone and Jack Edwards traded in."
+    },
+    DC: {
+      name: "Delhi Capitals",
+      purse: "₹39.50 Cr",
+      count: "16 retained",
+      players: [
+        "Rishabh Pant (T)", "KL Rahul", "Axar Patel", "Tristan Stubbs*",
+        "David Miller*", "Mukesh Kumar", "Prithvi Shaw", "Ashutosh Sharma",
+        "Sameer Rizvi", "Vipraj Nigam", "Zeeshan Ansari (T)", "Kyle Jamieson*",
+        "Lungisani Ngidi*", "Auqib Dar", "Madhav Tiwari", "Tripurana Vijay"
+      ],
+      releasedNote: "Rishabh Pant returns via trade alongside a ₹39.50 Cr purse for targeted auction picks."
+    },
+    KKR: {
+      name: "Kolkata Knight Riders",
+      purse: "₹41.65 Cr",
+      count: "17 retained",
+      players: [
+        "Rinku Singh", "Sunil Narine*", "Varun Chakaravarthy", "Harshit Rana",
+        "Cameron Green*", "Finn Allen*", "Angkrish Raghuvanshi", "Ramandeep Singh",
+        "Vaibhav Arora", "Kartik Tyagi", "Rovman Powell*", "Tim Seifert*",
+        "Anukul Roy", "Manish Pandey", "Prashant Solanki", "Saurabh Dubey"
+      ],
+      releasedNote: "Second-largest purse (₹41.65 Cr) after releasing 12 players."
+    },
+    LSG: {
+      name: "Lucknow Super Giants",
+      purse: "₹47.45 Cr",
+      count: "18 retained",
+      players: [
+        "Nicholas Pooran*", "Mitchell Marsh*", "Aiden Markram*", "Josh Inglis*",
+        "Kuldeep Yadav (T)", "Sam Curran* (T)", "Mayank Yadav", "Mohsin Khan",
+        "Ayush Badoni", "Abdul Samad", "Shahbaz Ahmed", "Arjun Tendulkar",
+        "Akash Singh", "Prince Yadav", "Digvesh Rathi", "Arshin Kulkarni"
+      ],
+      releasedNote: "Largest remaining auction purse (₹47.45 Cr) with Kuldeep Yadav and Sam Curran traded in."
+    },
+    PBKS: {
+      name: "Punjab Kings",
+      purse: "₹18.60 Cr",
+      count: "19 retained",
+      players: [
+        "Shreyas Iyer", "Hardik Pandya (T)", "Yuzvendra Chahal", "Prabhsimran Singh",
+        "Priyansh Arya", "Shashank Singh", "Marco Jansen*", "Marcus Stoinis*",
+        "Azmatullah Omarzai*", "Cooper Connolly*", "Harpreet Brar", "Suryansh Shedge",
+        "Vyshak Vijaykumar", "Yash Thakur", "Ben Dwarshuis*", "Xavier Bartlett*"
+      ],
+      releasedNote: "Hardik Pandya traded in to pair with Shreyas Iyer and Yuzvendra Chahal."
+    },
+    RR: {
+      name: "Rajasthan Royals",
+      purse: "₹14.15 Cr",
+      count: "19 retained",
+      players: [
+        "Yashasvi Jaiswal", "Vaibhav Sooryavanshi", "Ravindra Jadeja", "Dhruv Jurel",
+        "Riyan Parag", "Mohammed Shami (T)", "Manimaran Siddharth (T)", "Jofra Archer*",
+        "Ravi Bishnoi", "Sandeep Sharma", "Donovan Ferreira*", "Dasun Shanaka*",
+        "Lhuan-dre Pretorius*", "Nandre Burger*", "Shubham Shubham", "Sushant Mishra"
+      ],
+      releasedNote: "Retained 2026 run-leader Vaibhav Sooryavanshi and Yashasvi Jaiswal; added Mohammed Shami via trade."
+    }
+  },
+  auction: {
+    date: "16 Dec, 2026 • 11:00 AM IST • Goa",
+    poolSummary: "282 shortlisted players (208 Indian, 74 overseas; 76 capped, 206 uncapped) competing for 66 slots (25 overseas).",
+    purses: [
+      ["Lucknow Super Giants (LSG)", "₹47.45 Cr"],
+      ["Kolkata Knight Riders (KKR)", "₹41.65 Cr"],
+      ["Sunrisers Hyderabad (SRH)", "₹40.15 Cr"],
+      ["Delhi Capitals (DC)", "₹39.50 Cr"],
+      ["Mumbai Indians (MI)", "₹30.25 Cr"],
+      ["Chennai Super Kings (CSK)", "₹28.05 Cr"],
+      ["Punjab Kings (PBKS)", "₹18.60 Cr"],
+      ["Rajasthan Royals (RR)", "₹14.15 Cr"],
+      ["Royal Challengers Bengaluru (RCB)", "₹14.15 Cr"],
+      ["Gujarat Titans (GT)", "₹8.75 Cr"]
+    ]
+  },
+  analysis: [
+    {
+      title: "Purse vs. Slot Strategy Heading to Goa",
+      rows: [
+        ["Big-Spender Leverage", "LSG (₹47.45 Cr), KKR (₹41.65 Cr) & SRH (₹40.15 Cr)"],
+        ["Tightest Cap Management", "GT (₹8.75 Cr) with 22 retained players"],
+        ["Overseas Quota Focus", "25 overseas slots across 10 franchises"]
+      ]
+    },
+    {
+      title: "Key Tactical Shifts",
+      rows: [
+        ["Top-Order Firepower", "Vaibhav Sooryavanshi (776 in 2026) & Abhishek Sharma"],
+        ["Pace & Death Bowling", "Rabada, Bumrah, Bhuvneshwar & Shami reshuffles"],
+        ["High-Scoring Trend", "265 chase record underlines 200+ par scores"]
+      ]
+    }
+  ]
+};
+
+function setIplHubTab(tab) {
+  activeIplHubTab = tab;
+  renderIplProHub();
 }
+
+function setIplSquad(code) {
+  selectedIplSquadCode = code;
+  renderIplProHub();
+}
+
+function renderIplProHub() {
+  const anchor = document.getElementById("ipl-teams-news-hub") || document.getElementById("nrr-sim-card");
+  if (!anchor) return;
+
+  let hub = document.getElementById("ipl-pro-hub");
+  if (!hub) {
+    hub = document.createElement("div");
+    hub.id = "ipl-pro-hub";
+    hub.className = "ipl-pro-hub";
+    anchor.insertAdjacentElement("afterend", hub);
+  }
+
+  const tabs = [
+    { id: "records", label: "Records" },
+    { id: "stats", label: "Stats" },
+    { id: "squads", label: "Squads" },
+    { id: "auction", label: "Auction" },
+    { id: "analysis", label: "Analysis" }
+  ];
+
+  const tabsHtml = `
+    <div class="ipl-pro-tabs">
+      ${tabs
+        .map(
+          (t) => `
+          <button
+            type="button"
+            class="filter-btn ${activeIplHubTab === t.id ? "active" : ""}"
+            onclick="setIplHubTab('${t.id}')"
+          >
+            ${escapeHtml(t.label)}
+          </button>
+        `
+        )
+        .join("")}
+    </div>
+  `;
+
+  let bodyHtml = "";
+
+  if (activeIplHubTab === "records" || activeIplHubTab === "stats") {
+    const boxes = IPL_HUB_DATA[activeIplHubTab];
+    bodyHtml = `
+      <div class="ipl-pro-grid">
+        ${boxes
+          .map(
+            (b) => `
+            <div class="ipl-pro-box">
+              <h4>${escapeHtml(b.title)}</h4>
+              ${b.rows
+                .map(
+                  ([k, v]) => `
+                  <div class="ipl-stat-line">
+                    <span>${escapeHtml(k)}</span>
+                    <strong>${escapeHtml(v)}</strong>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+  } else if (activeIplHubTab === "squads") {
+    const codes = Object.keys(IPL_HUB_DATA.squads);
+    const sq = IPL_HUB_DATA.squads[selectedIplSquadCode] || IPL_HUB_DATA.squads.SRH;
+    bodyHtml = `
+      <div class="filter-row">
+        ${codes
+          .map(
+            (c) => `
+            <button
+              type="button"
+              class="quick-pill ${selectedIplSquadCode === c ? "active" : ""}"
+              onclick="setIplSquad('${c}')"
+            >
+              ${escapeHtml(c)}
+            </button>
+          `
+          )
+          .join("")}
+      </div>
+      <div class="ipl-pro-box">
+        <div class="compare-header-row">
+          <h4 style="margin:0;">${escapeHtml(sq.name)} (${escapeHtml(sq.count)})</h4>
+          <strong style="color:var(--accent-2);font-size:12px;">Purse: ${escapeHtml(sq.purse)}</strong>
+        </div>
+        <div class="muted-text" style="margin-top:6px;">${escapeHtml(sq.releasedNote)}</div>
+        <div class="ipl-squad-pills">
+          ${sq.players
+            .map((pl) => {
+              const isTrade = pl.includes("(T)");
+              return `<span class="ipl-roster-tag ${isTrade ? "trade" : ""}">${escapeHtml(pl)}</span>`;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  } else if (activeIplHubTab === "auction") {
+    bodyHtml = `
+      <div class="ipl-pro-grid">
+        <div class="ipl-pro-box">
+          <h4>IPL 2027 Auction Overview</h4>
+          <div class="ipl-stat-line"><span>Date &amp; Venue</span><strong>${escapeHtml(IPL_HUB_DATA.auction.date)}</strong></div>
+          <div class="muted-text" style="margin-top:8px;">${escapeHtml(IPL_HUB_DATA.auction.poolSummary)}</div>
+        </div>
+        <div class="ipl-pro-box">
+          <h4>Remaining Purse by Franchise</h4>
+          ${IPL_HUB_DATA.auction.purses
+            .map(
+              ([team, purse]) => `
+              <div class="ipl-stat-line">
+                <span>${escapeHtml(team)}</span>
+                <strong>${escapeHtml(purse)}</strong>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  } else if (activeIplHubTab === "analysis") {
+    bodyHtml = `
+      <div class="ipl-pro-grid">
+        ${IPL_HUB_DATA.analysis
+          .map(
+            (b) => `
+            <div class="ipl-pro-box">
+              <h4>${escapeHtml(b.title)}</h4>
+              ${b.rows
+                .map(
+                  ([k, v]) => `
+                  <div class="ipl-stat-line">
+                    <span>${escapeHtml(k)}</span>
+                    <strong>${escapeHtml(v)}</strong>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  hub.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:14px;color:var(--accent);">IPL Records, Stats, Squads, Auction &amp; Analysis</strong>
+      <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+    </div>
+    ${tabsHtml}
+    ${bodyHtml}
+  `;
+}
+
+const _iplProOrigRenderSecondary = typeof renderSecondarySections === "function" ? renderSecondarySections : null;
+if (_iplProOrigRenderSecondary) {
+  renderSecondarySections = function () {
+    _iplProOrigRenderSecondary();
+    renderIplProHub();
+  };
+}
+
+renderIplProHub();
