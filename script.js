@@ -1628,3 +1628,72 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+// =========================================================
+// RESPONSIVE MOBILE BOTTOM NAVIGATION BAR
+// =========================================================
+
+function syncMobileBottomNav(activeSectionId) {
+  document.querySelectorAll("#mobile-bottom-nav .mobile-nav-btn").forEach((btn) => {
+    btn.classList.toggle("active", btn.getAttribute("data-section") === activeSectionId);
+  });
+}
+
+function initMobileBottomNav() {
+  if (document.getElementById("mobile-bottom-nav")) return;
+
+  const sideLinks = [...document.querySelectorAll(".side-link")];
+  if (sideLinks.length === 0) return;
+
+  const navEl = document.createElement("nav");
+  navEl.id = "mobile-bottom-nav";
+  navEl.className = "mobile-bottom-nav";
+  navEl.setAttribute("aria-label", "Mobile section navigation");
+
+  const shortLabel = (text) => {
+    const clean = String(text || "").trim();
+    if (/analysis/i.test(clean)) return "Analysis";
+    if (/live|matches/i.test(clean)) return "Matches";
+    if (/history|archive|results/i.test(clean)) return "History";
+    if (/player/i.test(clean)) return "Players";
+    if (/points|standings|table/i.test(clean)) return "Standings";
+    return clean.split(/\s+/)[0] || "Tab";
+  };
+
+  navEl.innerHTML = sideLinks
+    .map((link) => {
+      const secId = link.getAttribute("data-section") || "";
+      const label = shortLabel(link.textContent);
+      const isActive = link.classList.contains("active");
+      return `
+        <button
+          type="button"
+          class="mobile-nav-btn ${isActive ? "active" : ""}"
+          data-section="${escapeHtml(secId)}"
+          onclick="switchSection('${escapeHtml(secId)}')"
+        >
+          <span>${escapeHtml(label)}</span>
+        </button>
+      `;
+    })
+    .join("");
+
+  document.body.appendChild(navEl);
+
+  const currentActive =
+    document.querySelector(".view-section.active")?.id ||
+    sideLinks.find((l) => l.classList.contains("active"))?.getAttribute("data-section") ||
+    "";
+  syncMobileBottomNav(currentActive);
+}
+
+const _origSwitchSectionForMobile = switchSection;
+switchSection = function (sectionId) {
+  _origSwitchSectionForMobile(sectionId);
+  syncMobileBottomNav(sectionId);
+};
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initMobileBottomNav);
+} else {
+  initMobileBottomNav();
+}
