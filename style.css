@@ -975,3 +975,52 @@ body {
   font-weight: 700;
   cursor: pointer;
 }
+/* Fix Right-Edge Clipping on Side-by-Side Comparison & Banners */
+.main-area,
+.content-wrap {
+  max-width: 100%;
+  min-width: 0;
+  overflow-x: hidden;
+}
+
+.quota-alert-banner {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.compare-section-card,
+.compare-grid,
+.compare-col {
+  max-width: 100%;
+  min-width: 0;
+}
+
+.compare-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.compare-header-row {
+  flex-wrap: wrap;
+}
+
+.compare-header-actions {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.compare-swap-btn {
+  flex-shrink: 0;
+}
+
+.compare-row > span,
+.compare-row > strong {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .compare-controls,
+  .compare-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
