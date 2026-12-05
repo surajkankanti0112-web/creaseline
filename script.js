@@ -3791,3 +3791,73 @@ if (_iplProOrigRenderSecondary) {
 }
 
 renderIplProHub();
+// =========================================================
+// DEDICATED IPL TAB VIEW MOUNT & NAVIGATION SYNC (0 HITS)
+// =========================================================
+
+function mountIplTabContent() {
+  const mount = document.getElementById("ipl-view-mount");
+  if (!mount) return;
+
+  if (typeof renderIplTeamsAndNewsHub === "function") {
+    renderIplTeamsAndNewsHub();
+  }
+  if (typeof renderIplProHub === "function") {
+    renderIplProHub();
+  }
+
+  const teamsHub = document.getElementById("ipl-teams-news-hub");
+  const proHub = document.getElementById("ipl-pro-hub");
+
+  if (teamsHub && teamsHub.parentElement !== mount) {
+    mount.appendChild(teamsHub);
+  }
+  if (proHub && proHub.parentElement !== mount) {
+    mount.appendChild(proHub);
+  }
+}
+
+const _iplTabOrigSwitchSection = typeof switchSection === "function" ? switchSection : null;
+if (_iplTabOrigSwitchSection) {
+  switchSection = function (sectionId) {
+    _iplTabOrigSwitchSection(sectionId);
+    if (sectionId === "ipl-view") {
+      mountIplTabContent();
+    }
+  };
+}
+
+const _iplTabOrigInitMobile = typeof initMobileBottomNav === "function" ? initMobileBottomNav : null;
+if (_iplTabOrigInitMobile) {
+  initMobileBottomNav = function () {
+    _iplTabOrigInitMobile();
+    const navEl = document.getElementById("mobile-bottom-nav");
+    if (navEl && !navEl.querySelector("[data-section='ipl-view']")) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "mobile-nav-btn";
+      btn.setAttribute("data-section", "ipl-view");
+      btn.setAttribute("onclick", "switchSection('ipl-view')");
+      btn.innerHTML = `<span>IPL</span>`;
+      navEl.appendChild(btn);
+    }
+  };
+}
+
+const _iplTabOrigRenderSecondary = typeof renderSecondarySections === "function" ? renderSecondarySections : null;
+if (_iplTabOrigRenderSecondary) {
+  renderSecondarySections = function () {
+    _iplTabOrigRenderSecondary();
+    mountIplTabContent();
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    initMobileBottomNav();
+    mountIplTabContent();
+  });
+} else {
+  initMobileBottomNav();
+  mountIplTabContent();
+}
