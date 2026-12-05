@@ -2610,3 +2610,90 @@ if (document.getElementById("player-profile-box")) {
   renderSamplePlayer(selectedPlayerName);
   renderPlayerHeadToHead();
 }
+// =========================================================
+// EXPANDED PLAYER ROSTER & QUOTA-SAFE PLAYER SEARCH (0 HITS)
+// =========================================================
+
+const EXTRA_SAMPLE_PLAYERS = [
+  {
+    name: "Suryakumar Yadav",
+    country: "India",
+    role: "Middle-Order Batter",
+    odi: { mat: 37, runs: "773", hs: "72*", avg: "25.76", sr: "105.02" },
+    t20i: { mat: 78, runs: "2,570", hs: "117", avg: "40.79", sr: "167.86" },
+    ipl: { mat: 150, runs: "3,594", hs: "103*", avg: "32.38", sr: "145.32" }
+  },
+  {
+    name: "Hardik Pandya",
+    country: "India",
+    role: "Pace All-Rounder",
+    odi: { mat: 86, runs: "1,769", hs: "92*", avg: "34.01", sr: "110.35" },
+    t20i: { mat: 109, runs: "1,700", hs: "71*", avg: "27.86", sr: "141.66" },
+    ipl: { mat: 137, runs: "2,525", hs: "91", avg: "28.69", sr: "145.61" }
+  },
+  {
+    name: "Heinrich Klaasen",
+    country: "South Africa",
+    role: "Wicketkeeper-Batter",
+    odi: { mat: 58, runs: "1,910", hs: "174", avg: "43.40", sr: "117.39" },
+    t20i: { mat: 55, runs: "1,000", hs: "81", avg: "23.25", sr: "141.84" },
+    ipl: { mat: 35, runs: "993", hs: "104", avg: "38.19", sr: "168.30" }
+  },
+  {
+    name: "Pat Cummins",
+    country: "Australia",
+    role: "Right-Arm Fast Bowler",
+    odi: { mat: 90, runs: "143 Wkts", hs: "5/70", avg: "28.60", sr: "5.24 Econ" },
+    t20i: { mat: 57, runs: "66 Wkts", hs: "3/15", avg: "24.57", sr: "7.37 Econ" },
+    ipl: { mat: 58, runs: "63 Wkts", hs: "4/34", avg: "30.47", sr: "8.75 Econ" }
+  },
+  {
+    name: "Travis Head",
+    country: "Australia",
+    role: "Opening Batter",
+    odi: { mat: 69, runs: "2,645", hs: "154*", avg: "44.08", sr: "104.58" },
+    t20i: { mat: 38, runs: "1,093", hs: "91", avg: "33.12", sr: "160.49" },
+    ipl: { mat: 25, runs: "772", hs: "102", avg: "36.76", sr: "173.87" }
+  },
+  {
+    name: "KL Rahul",
+    country: "India",
+    role: "Wicketkeeper-Batter",
+    odi: { mat: 77, runs: "2,851", hs: "112", avg: "49.15", sr: "87.56" },
+    t20i: { mat: 72, runs: "2,265", hs: "110*", avg: "37.75", sr: "139.12" },
+    ipl: { mat: 132, runs: "4,683", hs: "132*", avg: "45.46", sr: "134.61" }
+  }
+];
+
+EXTRA_SAMPLE_PLAYERS.forEach((extra) => {
+  if (!SAMPLE_PLAYERS.some((p) => p.name === extra.name)) {
+    if (typeof makePlayerPortraitDataUrl === "function") {
+      const initials = extra.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
+      extra.photo = makePlayerPortraitDataUrl(initials, "#1e3a8a", "#38bdf8");
+    }
+    SAMPLE_PLAYERS.push(extra);
+  }
+});
+
+const _quotaSafeOrigFetchPlayers = fetchAndRenderPlayers;
+fetchAndRenderPlayers = async function (query, autoLoadFirst = true) {
+  const cleanQuery = String(query || "").trim();
+  if (!cleanQuery) {
+    renderPlayerStatsSection();
+    return;
+  }
+
+  await _quotaSafeOrigFetchPlayers(cleanQuery, autoLoadFirst);
+
+  const box = document.getElementById("player-profile-box");
+  if (box && box.textContent.includes("No live players found")) {
+    const localHit = SAMPLE_PLAYERS.find((p) =>
+      `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(cleanQuery.toLowerCase())
+    );
+    if (localHit) {
+      renderSamplePlayer(localHit.name);
+    }
+  }
+};
+
+renderPlayerStatsSection();
