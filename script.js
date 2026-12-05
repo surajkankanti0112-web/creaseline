@@ -7,6 +7,7 @@ const MAJOR_CRICKET_KEYWORDS = [
   "pakistan", "sri lanka", "west indies", "bangladesh", "afghanistan",
   "ireland", "zimbabwe", "netherlands", "scotland", "namibia", "nepal", "usa", "oman",
   "uae", "united arab emirates", "canada", "kuwait", "jersey", "italy", "uganda",
+  "bahrain", "bhutan", "thailand",
   "icc", "world cup", "champions trophy", "ashes", "border-gavaskar", "qualifier",
   "ipl", "indian premier league", "wpl", "bbl", "big bash", "psl", "cpl",
   "sa20", "ilt20", "the hundred", "mlc", "major league cricket",
@@ -16,102 +17,85 @@ const MAJOR_CRICKET_KEYWORDS = [
 
 const SAMPLE_MATCHES = [
   {
-    id: "sample-ind-afg",
-    series: "India Tour of Afghanistan, 2nd T20I",
-    venue: "Narendra Modi Stadium, Ahmedabad",
-    date: "17 July, 2021",
-    status: "LIVE",
-    format: "T20",
-    teamA: { code: "IND", name: "India", score: "108/2", overs: "13.1" },
-    teamB: { code: "AFG", name: "Afghanistan", score: "160/7", overs: "20" },
-    targetLine: "IND need 53 runs from 41 balls",
-    crr: "8.2",
-    rrr: "7.7",
-    batters: [
-      { name: "R. Pant", r: 6, b: 14, f4: 0, s6: 0, sr: "42.8" },
-      { name: "V. Kohli", r: 46, b: 29, f4: 6, s6: 1, sr: "158.6" }
-    ],
-    bowlers: [
-      { name: "R. Khan", o: "2.1", m: 0, r: 17, w: 1, eco: "7.84" },
-      { name: "N. ul-Haq", o: "3.0", m: 0, r: 30, w: 0, eco: "10.0" }
-    ],
-    oversAxis: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    teamAWorm: [8, 17, 26, 35, 44, 54, 61, 68, 75, 84, 92, 99, 108, null, null, null, null, null, null, null],
-    teamBWorm: [7, 16, 25, 36, 44, 53, 60, 68, 77, 86, 95, 105, 114, 122, 130, 138, 145, 151, 156, 160],
-    recentBalls: ["1", "1", "4", "4", "4", "1", "2", "6"],
-    commentary: [
-      { over: "13.1", text: "Khan to Pant, Dot — Pant moves well outside leg stump, Rashid follows him and he can't get it away." },
-      { over: "END OF 13", text: "IND 108/2 • CRR: 8.3 • Need 52 runs off 42 balls at 7.5 rpo.", isOverWrap: true },
-      { over: "12.6", text: "ul-Haq to Pant, 1 run — Drives down the ground to long-off using feet." },
-      { over: "12.5", text: "ul-Haq to Kohli, Dot — A length ball angled in at the pads, can't get it away. Superb stuff from Haq." },
-      { over: "12.4", text: "ul-Haq to Kohli, Four — Goes on side this time, drags a full delivery over mid-on, although not quite out of the middle." }
-    ],
-    highlights: [
-      { tag: "TOP KNOCK", caption: "Kohli led from the front to steady the chase." },
-      { tag: "MILESTONE", caption: "Half-century milestone under pressure in Ahmedabad." },
-      { tag: "KEY WICKET", caption: "Mujeeb bowled with control and removed Rohit Sharma." },
-      { tag: "DEATH OVER", caption: "Jasprit took 2 wickets in the last over for just 6 runs." }
-    ],
-    innings: [
-      {
-        title: "Afghanistan Innings — 160/7 (20 Ov)",
-        batting: [
-          { name: "R. Gurbaz", dismissal: "c Kohli b Bumrah", r: 42, b: 28, f4: 4, s6: 2, sr: "150.0" },
-          { name: "I. Zadran", dismissal: "b Rashid-style spin", r: 38, b: 31, f4: 3, s6: 1, sr: "122.5" },
-          { name: "M. Nabi", dismissal: "not out", r: 34, b: 22, f4: 2, s6: 2, sr: "154.5" }
-        ],
-        bowling: [
-          { name: "J. Bumrah", o: "4.0", m: 0, r: 24, w: 3, eco: "6.00" },
-          { name: "H. Pandya", o: "4.0", m: 0, r: 36, w: 2, eco: "9.00" }
-        ]
-      }
-    ]
-  },
-  {
-    id: "sample-aus-eng",
-    series: "T20 International Series, 3rd T20I",
-    venue: "Melbourne Cricket Ground, Melbourne",
+    id: "recent-kuw-can-2026-12-05",
+    series: "ICC CWC Qualifiers Playoff, 2026",
+    venue: "Mulpani Cricket Stadium, Gokarneshwor",
     date: "05 Dec, 2026",
     status: "RESULT",
-    format: "T20",
-    teamA: { code: "AUS", name: "Australia", score: "188/5", overs: "20" },
-    teamB: { code: "ENG", name: "England", score: "174/8", overs: "20" },
-    targetLine: "Australia won by 14 runs",
-    crr: "9.4",
-    rrr: "8.7",
-    batters: [
-      { name: "T. Head", r: 58, b: 31, f4: 7, s6: 3, sr: "187.1" },
-      { name: "G. Maxwell", r: 41, b: 20, f4: 3, s6: 3, sr: "205.0" }
-    ],
-    bowlers: [
-      { name: "A. Rashid", o: "4.0", m: 0, r: 29, w: 2, eco: "7.25" },
-      { name: "J. Archer", o: "4.0", m: 0, r: 35, w: 1, eco: "8.75" }
-    ],
-    oversAxis: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
-    teamAWorm: [11, 24, 38, 51, 63, 74, 82, 91, 102, 111, 120, 129, 138, 146, 155, 163, 170, 177, 183, 188],
-    teamBWorm: [9, 18, 29, 41, 52, 62, 70, 79, 88, 98, 107, 116, 125, 134, 142, 150, 158, 164, 169, 174],
-    recentBalls: ["1", "6", "W", "1", "4", "2", "1", "4"],
+    format: "ODI",
+    teamA: { code: "KUW", name: "Kuwait", score: "177/7", overs: "40.1" },
+    teamB: { code: "CAN", name: "Canada", score: "173", overs: "48" },
+    targetLine: "Kuwait won by 3 wickets (59 balls left)",
+    crr: "4.41",
+    rrr: "3.60",
+    batters: [],
+    bowlers: [],
+    oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
+    teamAWorm: Array(20).fill(null),
+    teamBWorm: Array(20).fill(null),
+    recentBalls: [],
     commentary: [
-      { over: "19.6", text: "Final ball — England finish on 174/8 as Australia seal a 14-run win at the MCG." },
-      { over: "END OF 19", text: "ENG 169/8 • Need 20 runs off 6 balls.", isOverWrap: true },
-      { over: "18.3", text: "Wicket! Clean bowled off the inside edge—crucial breakthrough in the death overs." }
+      { over: "40.1", text: "Kuwait chased 174 in 40.1 overs to defeat Canada by 3 wickets in Kathmandu." }
     ],
     highlights: [
-      { tag: "POWERPLAY", caption: "Travis Head launched 7 fours in the powerplay." },
-      { tag: "FINISHER", caption: "Maxwell cleared the ropes three times at 205 SR." }
+      { tag: "RESULT", caption: "Kuwait won by 3 wickets at Mulpani Cricket Stadium." }
     ],
-    innings: [
-      {
-        title: "Australia Innings — 188/5 (20 Ov)",
-        batting: [
-          { name: "T. Head", dismissal: "c Buttler b Archer", r: 58, b: 31, f4: 7, s6: 3, sr: "187.1" },
-          { name: "G. Maxwell", dismissal: "not out", r: 41, b: 20, f4: 3, s6: 3, sr: "205.0" }
-        ],
-        bowling: [
-          { name: "A. Rashid", o: "4.0", m: 0, r: 29, w: 2, eco: "7.25" }
-        ]
-      }
-    ]
+    innings: []
+  },
+  {
+    id: "recent-rsa-ban-2026-12-04",
+    series: "International Cricket Council, Dec 2026",
+    venue: "St George's Park, Gqeberha",
+    date: "04 Dec, 2026",
+    status: "RESULT",
+    format: "ODI",
+    teamA: { code: "RSA", name: "South Africa", score: "357/8", overs: "50" },
+    teamB: { code: "BAN", name: "Bangladesh", score: "234", overs: "39.4" },
+    targetLine: "South Africa won by 123 runs",
+    crr: "7.14",
+    rrr: "5.90",
+    batters: [],
+    bowlers: [],
+    oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
+    teamAWorm: Array(20).fill(null),
+    teamBWorm: Array(20).fill(null),
+    recentBalls: [],
+    commentary: [
+      { over: "39.4", text: "South Africa posted 357/8 and bowled Bangladesh out for 234 to win by 123 runs." }
+    ],
+    highlights: [
+      { tag: "BIG WIN", caption: "South Africa won by 123 runs at St George's Park." }
+    ],
+    innings: []
+  },
+  {
+    id: "recent-aus-eng-2026-12-02",
+    series: "England in Australia T20I Series, 2026",
+    venue: "Manuka Oval, Canberra",
+    date: "02 Dec, 2026",
+    status: "RESULT",
+    format: "T20",
+    teamA: { code: "AUS", name: "Australia", score: "164", overs: "19.4" },
+    teamB: { code: "ENG", name: "England", score: "131", overs: "19.2" },
+    targetLine: "Australia won by 33 runs",
+    crr: "8.34",
+    rrr: "6.78",
+    batters: [
+      { name: "S. Curran", r: 44, b: 29, f4: 2, s6: 2, sr: "151.72" },
+      { name: "L. Dawson", r: 39, b: 30, f4: 3, s6: 1, sr: "130.00" }
+    ],
+    bowlers: [],
+    oversAxis: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20],
+    teamAWorm: [8, 17, 26, 36, 45, 55, 64, 72, 81, 90, 99, 108, 117, 126, 134, 142, 149, 156, 161, 164],
+    teamBWorm: [7, 14, 21, 29, 36, 44, 52, 60, 68, 76, 84, 92, 99, 106, 112, 118, 123, 127, 130, 131],
+    recentBalls: ["1", "W", "1", "1", "0", "1", "4", "1"],
+    commentary: [
+      { over: "19.2", text: "Australia defended 164 at Manuka Oval to win by 33 runs." }
+    ],
+    highlights: [
+      { tag: "RESULT", caption: "Australia defeated England by 33 runs in Canberra." }
+    ],
+    innings: []
   }
 ];
 
