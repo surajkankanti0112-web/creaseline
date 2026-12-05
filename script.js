@@ -2522,3 +2522,91 @@ renderChaseSimulator = function (matchObj) {
 };
 
 renderChaseSimulator(getActiveMatch());
+// =========================================================
+// PLAYER PROFILE PORTRAITS FOR SAMPLE & H2H CARDS (0 API HITS)
+// =========================================================
+
+function makePlayerPortraitDataUrl(initials, jerseyColor, accentColor) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#172230"/>
+          <stop offset="100%" stop-color="#0b1118"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="20" fill="url(#bg)"/>
+      <circle cx="60" cy="44" r="20" fill="#e2e8f0"/>
+      <path d="M24 108 C26 78, 40 68, 60 68 C80 68, 94 78, 96 108 Z" fill="${jerseyColor}"/>
+      <path d="M48 68 L60 80 L72 68" fill="none" stroke="${accentColor}" stroke-width="4" stroke-linecap="round"/>
+      <rect x="74" y="12" width="34" height="22" rx="6" fill="#0f172a" stroke="${accentColor}" stroke-width="2"/>
+      <text x="91" y="27" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#ffffff">${initials}</text>
+    </svg>
+  `.trim();
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
+const PLAYER_PORTRAIT_MAP = {
+  "Virat Kohli": makePlayerPortraitDataUrl("VK", "#1d4ed8", "#38bdf8"),
+  "Rohit Sharma": makePlayerPortraitDataUrl("RS", "#2563eb", "#f59e0b"),
+  "Jasprit Bumrah": makePlayerPortraitDataUrl("JB", "#0284c7", "#34d399"),
+  "Rashid Khan": makePlayerPortraitDataUrl("RK", "#0f766e", "#fbbf24")
+};
+
+SAMPLE_PLAYERS.forEach((p) => {
+  if (!p.photo) {
+    p.photo = PLAYER_PORTRAIT_MAP[p.name] || makePlayerPortraitDataUrl(
+      String(p.name || "PL").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
+      "#1e293b",
+      "#38bdf8"
+    );
+  }
+});
+
+const _portraitOrigRenderSamplePlayer = renderSamplePlayer;
+renderSamplePlayer = function (name) {
+  _portraitOrigRenderSamplePlayer(name);
+  const player = SAMPLE_PLAYERS.find((p) => p.name === name) || SAMPLE_PLAYERS[0];
+  const box = document.getElementById("player-profile-box");
+  const avatarEl = box?.querySelector(".player-header .avatar-circle");
+  if (avatarEl && player?.photo) {
+    avatarEl.outerHTML = `
+      <div class="player-portrait-lg">
+        <img src="${escapeHtml(player.photo)}" alt="${escapeHtml(player.name)}" />
+      </div>
+    `;
+  }
+};
+
+const _portraitOrigRenderH2H = renderPlayerHeadToHead;
+renderPlayerHeadToHead = function () {
+  _portraitOrigRenderH2H();
+  const arena = document.getElementById("p2p-arena-card");
+  if (!arena) return;
+
+  const p1 = SAMPLE_PLAYERS.find((p) => p.name === p2pLeftName) || SAMPLE_PLAYERS[0];
+  const p2 = SAMPLE_PLAYERS.find((p) => p.name === p2pRightName) || SAMPLE_PLAYERS[1];
+  const headerCells = arena.querySelectorAll("thead th");
+
+  if (headerCells[1] && p1?.photo) {
+    headerCells[1].innerHTML = `
+      <span class="p2p-player-cell">
+        <img class="p2p-mini-avatar" src="${escapeHtml(p1.photo)}" alt="${escapeHtml(p1.name)}" />
+        <span>${escapeHtml(p1.name)}</span>
+      </span>
+    `;
+  }
+  if (headerCells[2] && p2?.photo) {
+    headerCells[2].innerHTML = `
+      <span class="p2p-player-cell">
+        <img class="p2p-mini-avatar" src="${escapeHtml(p2.photo)}" alt="${escapeHtml(p2.name)}" />
+        <span>${escapeHtml(p2.name)}</span>
+      </span>
+    `;
+  }
+};
+
+if (document.getElementById("player-profile-box")) {
+  renderSamplePlayer(selectedPlayerName);
+  renderPlayerHeadToHead();
+}
