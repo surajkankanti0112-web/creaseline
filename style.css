@@ -760,3 +760,134 @@ body {
     color: #ffffff;
   }
 }
+/* =========================================================
+   CREASELINE POWER PACK (0 API HITS)
+   ========================================================= */
+
+.topbar-mode-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #172230;
+  border: 1px solid #38bdf8;
+  color: #f8fafc;
+  padding: 6px 11px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.topbar-mode-chip.maint {
+  background: #451a03;
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+/* Win Probability Bar */
+.win-prob-box {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+}
+
+.win-prob-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  margin-bottom: 5px;
+}
+
+.win-prob-track {
+  display: flex;
+  height: 8px;
+  border-radius: 999px;
+  overflow: hidden;
+  background: #1e293b;
+}
+
+.win-prob-a {
+  background: #38bdf8;
+  transition: width 0.25s ease;
+}
+
+.win-prob-b {
+  background: #f59e0b;
+  transition: width 0.25s ease;
+}
+
+/* Power Tools Tabs (Chase / DLS / Cache) */
+.tool-tabs-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+
+.tool-tab-btn {
+  background: #1e293b;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  padding: 5px 10px;
+  border-radius: 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tool-tab-btn.active {
+  background: rgba(56, 189, 248, 0.18);
+  border-color: #38bdf8;
+  color: #ffffff;
+}
+
+/* Player Head-to-Head Arena */
+.p2p-card {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 16px;
+}
+
+.p2p-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+/* NRR / Points What-If Simulator */
+.nrr-sim-card {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 16px;
+}
+
+.nrr-sim-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.nrr-sim-grid select,
+.nrr-sim-grid input {
+  width: 100%;
+  min-width: 0;
+  background: #1e293b;
+  border: 1px solid #475569;
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .p2p-controls {
+    grid-template-columns: 1fr;
+  }
+}
