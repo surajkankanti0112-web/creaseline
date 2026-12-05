@@ -1211,3 +1211,63 @@ body {
   border-color: var(--accent-2);
   color: #fde68a;
 }
+/* =========================================================
+   BUILT-IN IPL NEWS COMPOSER FORM (LOCALSTORAGE, 0 HITS)
+   ========================================================= */
+
+.news-composer-box {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 10px;
+  padding: 12px;
+  margin-top: 10px;
+  margin-bottom: 12px;
+}
+
+.news-composer-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.news-composer-input,
+.news-composer-textarea {
+  width: 100%;
+  min-width: 0;
+  background: #1e293b;
+  border: 1px solid #475569;
+  color: #f8fafc;
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-family: inherit;
+}
+
+.news-composer-textarea {
+  min-height: 64px;
+  resize: vertical;
+  margin-top: 8px;
+}
+
+.news-composer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.news-item-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 640px) {
+  .news-composer-grid {
+    grid-template-columns: 1fr;
+  }
+}
