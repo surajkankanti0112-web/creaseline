@@ -706,3 +706,69 @@ select {
     grid-template-columns: 1fr;
   }
 }
+.watchlist-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.watch-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #1e293b;
+  border: 1px solid #38bdf8;
+  color: #f8fafc;
+  padding: 6px 12px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+
+.watch-chip.pinned {
+  background: #451a03;
+  border-color: #f59e0b;
+  color: #fde68a;
+}
+
+.sim-widget-card {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 14px;
+}
+
+.sim-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.sim-field {
+  min-width: 0;
+}
+
+.sim-field label {
+  display: block;
+  font-size: 11px;
+  color: #cbd5e1;
+  margin-bottom: 4px;
+}
+
+.sim-field input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  background: #1e293b;
+  border: 1px solid #475569;
+  color: #ffffff;
+  border-radius: 8px;
+  padding: 7px 9px;
+  font-size: 13px;
+}
