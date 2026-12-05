@@ -497,6 +497,49 @@ body {
   font-size: 12px;
 }
 
+/* Score Predictor Cards */
+.predictor-cards-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pred-tier-box {
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  padding: 9px 10px;
+  text-align: center;
+  min-width: 0;
+}
+
+.pred-tier-box.featured {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.pred-tier-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pred-tier-score {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 3px 0;
+}
+
+.pred-tier-target {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
 /* Ball-by-Ball Over Builder & Notes */
 .ball-pad-grid {
   display: flex;
@@ -888,6 +931,41 @@ body {
   object-fit: cover;
 }
 
+.player-portrait-lg {
+  width: 64px;
+  height: 64px;
+  border-radius: 14px;
+  background: var(--panel-alt);
+  border: 2px solid var(--accent);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-portrait-lg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.p2p-player-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.p2p-mini-avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 1px solid var(--accent);
+  flex-shrink: 0;
+}
+
 .muted-text {
   color: var(--muted);
   font-size: 12px;
@@ -962,90 +1040,8 @@ body {
 @media (max-width: 760px) {
   .compare-controls,
   .compare-grid,
-  .p2p-controls {
+  .p2p-controls,
+  .predictor-cards-row {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-/* First-Innings Score & Target Predictor */
-.predictor-cards-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}
-
-.pred-tier-box {
-  background: #1e293b;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  border-radius: 9px;
-  padding: 9px 10px;
-  text-align: center;
-  min-width: 0;
-}
-
-.pred-tier-box.featured {
-  border-color: var(--accent);
-  background: rgba(56, 189, 248, 0.12);
-}
-
-.pred-tier-label {
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.pred-tier-score {
-  font-size: 18px;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 3px 0;
-}
-
-.pred-tier-target {
-  font-size: 11px;
-  color: var(--accent);
-  font-weight: 600;
-}
-
-@media (max-width: 640px) {
-  .predictor-cards-row {
-    grid-template-columns: 1fr;
-  }
-}
-/* Player Profile Portraits & Head-to-Head Avatars */
-.player-portrait-lg {
-  width: 64px;
-  height: 64px;
-  border-radius: 14px;
-  background: #172230;
-  border: 2px solid var(--accent);
-  overflow: hidden;
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.player-portrait-lg img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.p2p-player-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.p2p-mini-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 1px solid var(--accent);
-  flex-shrink: 0;
 }
