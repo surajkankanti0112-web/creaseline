@@ -1,9 +1,6 @@
-// Set MAINTENANCE_MODE = true to block live API calls while developing (0 API hits).
-// Set MAINTENANCE_MODE = false when your daily API quota is ready and you want live data.
-let MAINTENANCE_MODE = true;
+let MAINTENANCE_MODE = false;
 
-const CRICKET_API_KEY = "5ebd5062-faaa-4357-a040-a991550ff58b";
-const API_BASE = "https://api.cricapi.com/v1";
+const WORKER_API_BASE = "https://summer-star-efa2httpscreaseline-cachesurajworkersdevht.surajkankanti0112.workers.dev";
 
 const MAJOR_CRICKET_KEYWORDS = [
   "india", "australia", "england", "south africa", "new zealand",
@@ -199,7 +196,10 @@ async function fetchCricApi(endpoint, params = {}, cacheTtlMs = 0) {
     return { status: "fail", reason: "Maintenance mode active (0 API hits)" };
   }
 
-  const query = new URLSearchParams({ apikey: CRICKET_API_KEY, ...params }).toString();
+  const cleanParams = Object.fromEntries(
+    Object.entries(params).filter(([k, v]) => k !== "apikey" && v !== undefined && v !== null)
+  );
+  const query = new URLSearchParams(cleanParams).toString();
   const cacheKey = `${endpoint}_${query}`;
 
   if (cacheTtlMs > 0) {
@@ -207,13 +207,21 @@ async function fetchCricApi(endpoint, params = {}, cacheTtlMs = 0) {
     if (cached) return cached;
   }
 
-  const res = await fetch(`${API_BASE}/${endpoint}?${query}`);
-  const json = await res.json();
+  const targetUrl = query
+    ? `${WORKER_API_BASE}/${encodeURIComponent(endpoint)}?${query}`
+    : `${WORKER_API_BASE}/${encodeURIComponent(endpoint)}`;
 
-  if (json.status === "success" && cacheTtlMs > 0) {
-    setCached(cacheKey, json);
+  try {
+    const res = await fetch(targetUrl);
+    const json = await res.json();
+
+    if (res.ok && json.status === "success" && cacheTtlMs > 0) {
+      setCached(cacheKey, json);
+    }
+    return json;
+  } catch (err) {
+    return { status: "fail", reason: err?.message || "Network error" };
   }
-  return json;
 }
 
 function isMajorCricketItem(item) {
@@ -704,7 +712,7 @@ function renderFullScorecard(m) {
     box.innerHTML = `<p class="muted-text">${
       MAINTENANCE_MODE
         ? "Maintenance mode active (0 API hits). Switch to Live API Mode to fetch innings scorecards."
-        : "No innings scorecard rows returned yet for this fixture."
+        : "Loading or awaiting innings scorecard rows for this fixture."
     }</p>`;
     return;
   }
@@ -823,6 +831,7 @@ async function loadLiveApiData() {
     return;
   }
 
+  updateStatusBadge("● Connecting Live API...");
   const scoreJson = await fetchCricApi("cricScore", {}, 180000);
   if (scoreJson.status === "success" && Array.isArray(scoreJson.data)) {
     const priority = { LIVE: 0, UPCOMING: 1, RESULT: 2 };
@@ -844,6 +853,8 @@ async function loadLiveApiData() {
       if (seriesMatch) {
         await loadSeriesPoints(seriesMatch.seriesId, seriesMatch.series);
       }
+    } else {
+      updateStatusBadge("● Live API (0 Active Fixtures)");
     }
   } else {
     updateStatusBadge(`● API Notice: ${scoreJson.reason || "Check quota"}`);
