@@ -1697,3 +1697,442 @@ if (document.readyState === "loading") {
 } else {
   initMobileBottomNav();
 }
+// =========================================================
+// CREASELINE POWER PACK: 6 ZERO-API-HIT UPGRADES
+// =========================================================
+
+let activeSimTab = "chase";
+let p2pLeftName = SAMPLE_PLAYERS[0]?.name || "Virat Kohli";
+let p2pRightName = SAMPLE_PLAYERS[1]?.name || "Rohit Sharma";
+
+// 1. Topbar Mode Chip (works on both mobile and desktop)
+function syncTopbarModeChip() {
+  const meta = document.querySelector(".topbar-meta") || document.querySelector(".topbar");
+  if (!meta) return;
+
+  let chip = document.getElementById("topbar-mode-chip");
+  if (!chip) {
+    chip = document.createElement("button");
+    chip.id = "topbar-mode-chip";
+    chip.type = "button";
+    chip.className = "topbar-mode-chip";
+    chip.addEventListener("click", () => {
+      MAINTENANCE_MODE = !MAINTENANCE_MODE;
+      updateStatusBadge();
+      renderBroadcastMatch();
+      renderSecondarySections();
+      if (!MAINTENANCE_MODE) loadLiveApiData();
+    });
+    meta.appendChild(chip);
+  }
+
+  if (MAINTENANCE_MODE) {
+    chip.className = "topbar-mode-chip maint";
+    chip.textContent = "● Maintenance (0 Hits)";
+  } else {
+    chip.className = "topbar-mode-chip";
+    chip.textContent = "● Live Mode";
+  }
+}
+
+// 2. Win-Probability Meter inside Score Summary
+function injectWinProbabilityMeter(m) {
+  const scoreCard = document.getElementById("score-summary-card");
+  if (!scoreCard || !m) return;
+
+  const runsA = parseInt((m.teamA?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
+  const runsB = parseInt((m.teamB?.score?.match(/\d+/) || ["0"])[0], 10) || 0;
+  const wktsA = parseInt((m.teamA?.score?.match(/\/(\d+)/) || ["", "0"])[1], 10) || 0;
+
+  let probA = 50;
+  const line = String(m.targetLine || "").toLowerCase();
+  if (line.includes(m.teamA?.name?.toLowerCase()) && line.includes("won")) {
+    probA = 100;
+  } else if (line.includes(m.teamB?.name?.toLowerCase()) && line.includes("won")) {
+    probA = 0;
+  } else if (runsA > 0 || runsB > 0) {
+    const diff = runsA - runsB;
+    probA = Math.min(92, Math.max(8, Math.round(50 + diff * 0.35 - wktsA * 3.2)));
+  }
+  const probB = 100 - probA;
+
+  let probBox = document.getElementById("win-prob-box");
+  if (!probBox) {
+    probBox = document.createElement("div");
+    probBox.id = "win-prob-box";
+    probBox.className = "win-prob-box";
+    scoreCard.appendChild(probBox);
+  }
+
+  probBox.innerHTML = `
+    <div class="win-prob-labels">
+      <span style="color:#38bdf8;">${escapeHtml(m.teamA.code)} ${probA}%</span>
+      <span class="muted-text">Win Probability</span>
+      <span style="color:#f59e0b;">${probB}% ${escapeHtml(m.teamB.code)}</span>
+    </div>
+    <div class="win-prob-track">
+      <div class="win-prob-a" style="width:${probA}%;"></div>
+      <div class="win-prob-b" style="width:${probB}%;"></div>
+    </div>
+  `;
+}
+
+// 3. Multi-Tab Broadcast Workbench (Chase Sim + DLS Rain Target + Cache Inspector)
+function switchBroadcastToolTab(tabName) {
+  activeSimTab = tabName;
+  renderChaseSimulator(getActiveMatch());
+}
+
+function getCacheStats() {
+  let count = 0;
+  let bytes = 0;
+  try {
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("creaseline_")) {
+        count++;
+        bytes += (localStorage.getItem(k) || "").length * 2;
+      }
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return { count, kb: (bytes / 1024).toFixed(1) };
+}
+
+function clearCreaseLineApiCache() {
+  try {
+    const keys = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith("creaseline_") && k !== "creaseline_pinned_teams") {
+        keys.push(k);
+      }
+    }
+    keys.forEach((k) => localStorage.removeItem(k));
+  } catch {
+    // Ignore
+  }
+  renderChaseSimulator(getActiveMatch());
+}
+
+function recalcDlsSimulator() {
+  const out = document.getElementById("dls-output-strip");
+  if (!out) return;
+
+  const team1Total = Number(document.getElementById("dls-t1")?.value || 180);
+  const origOv = Math.max(1, Number(document.getElementById("dls-orig-ov")?.value || 20));
+  const revOv = Math.max(1, Math.min(origOv, Number(document.getElementById("dls-rev-ov")?.value || 15)));
+  const wktsLost = Math.min(9, Math.max(0, Number(document.getElementById("dls-wkts")?.value || 2)));
+
+  // Standard resource curve approximation (overs remaining + wickets in hand)
+  const overFactor = Math.pow(revOv / origOv, 0.85);
+  const wicketFactor = 1 - wktsLost * 0.045;
+  const parScore = Math.max(1, Math.round(team1Total * overFactor * wicketFactor));
+  const revisedTarget = parScore + 1;
+
+  out.innerHTML = `
+    <span>DLS Par Score: <strong>${parScore}</strong></span>
+    <span>Revised Target: <strong style="color:var(--accent);">${revisedTarget} in ${revOv} ov</strong></span>
+    <span>Req. Rate: <strong>${(revisedTarget / revOv).toFixed(2)} RPO</strong></span>
+  `;
+}
+
+const _origRenderChaseSim = renderChaseSimulator;
+renderChaseSimulator = function (matchObj) {
+  const scoreCard = document.getElementById("score-summary-card");
+  if (!scoreCard) return;
+
+  let simCard = document.getElementById("sim-widget-card");
+  if (!simCard) {
+    simCard = document.createElement("div");
+    simCard.id = "sim-widget-card";
+    simCard.className = "sim-widget-card";
+    scoreCard.insertAdjacentElement("afterend", simCard);
+  }
+
+  const parsedTarget = parseInt((matchObj?.teamB?.score?.match(/\d+/) || ["175"])[0], 10) + 1;
+  const parsedCurrent = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["110"])[0], 10);
+  const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 13.0;
+  const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
+  const cacheInfo = getCacheStats();
+
+  const tabsHtml = `
+    <div class="tool-tabs-row">
+      <button type="button" class="tool-tab-btn ${activeSimTab === "chase" ? "active" : ""}" onclick="switchBroadcastToolTab('chase')">Chase Calculator</button>
+      <button type="button" class="tool-tab-btn ${activeSimTab === "dls" ? "active" : ""}" onclick="switchBroadcastToolTab('dls')">DLS Rain Target</button>
+      <button type="button" class="tool-tab-btn ${activeSimTab === "cache" ? "active" : ""}" onclick="switchBroadcastToolTab('cache')">Cache &amp; Shortcuts</button>
+    </div>
+  `;
+
+  if (activeSimTab === "dls") {
+    simCard.innerHTML = `
+      ${tabsHtml}
+      <div class="sim-grid">
+        <div class="sim-field">
+          <label for="dls-t1">1st Innings Score</label>
+          <input id="dls-t1" type="number" min="1" value="${Math.max(50, parsedTarget - 1)}" oninput="recalcDlsSimulator()" />
+        </div>
+        <div class="sim-field">
+          <label for="dls-orig-ov">Original Overs</label>
+          <input id="dls-orig-ov" type="number" min="5" max="50" value="${maxOvers}" oninput="recalcDlsSimulator()" />
+        </div>
+        <div class="sim-field">
+          <label for="dls-rev-ov">Revised Chase Overs</label>
+          <input id="dls-rev-ov" type="number" min="1" max="50" value="${Math.max(5, Math.round(maxOvers * 0.75))}" oninput="recalcDlsSimulator()" />
+        </div>
+        <div class="sim-field">
+          <label for="dls-wkts">Wickets Lost</label>
+          <input id="dls-wkts" type="number" min="0" max="9" value="2" oninput="recalcDlsSimulator()" />
+        </div>
+      </div>
+      <div id="dls-output-strip" class="sim-output-strip"></div>
+    `;
+    recalcDlsSimulator();
+    return;
+  }
+
+  if (activeSimTab === "cache") {
+    simCard.innerHTML = `
+      ${tabsHtml}
+      <div style="font-size:12px;color:#cbd5e1;display:flex;flex-direction:column;gap:8px;">
+        <div><strong>Local Cache Entries:</strong> ${cacheInfo.count} items (${cacheInfo.kb} KB stored in browser)</div>
+        <div><strong>Keyboard Shortcuts:</strong> Press <code>1</code>–<code>5</code> to switch views, <code>/</code> to search.</div>
+        <div>
+          <button type="button" class="compare-swap-btn" onclick="clearCreaseLineApiCache()">Clear Cached API Payloads</button>
+        </div>
+      </div>
+    `;
+    return;
+  }
+
+  simCard.innerHTML = `
+    ${tabsHtml}
+    <div class="sim-grid">
+      <div class="sim-field">
+        <label for="sim-target">Target Runs</label>
+        <input id="sim-target" type="number" min="1" value="${parsedTarget}" oninput="recalcChaseSimulator()" />
+      </div>
+      <div class="sim-field">
+        <label for="sim-score">Current Score</label>
+        <input id="sim-score" type="number" min="0" value="${parsedCurrent}" oninput="recalcChaseSimulator()" />
+      </div>
+      <div class="sim-field">
+        <label for="sim-overs">Overs Bowled</label>
+        <input id="sim-overs" type="number" step="0.1" min="0" max="${maxOvers}" value="${Math.min(maxOvers, parsedOvers)}" oninput="recalcChaseSimulator()" />
+      </div>
+      <div class="sim-field">
+        <label for="sim-max-overs">Total Overs</label>
+        <input id="sim-max-overs" type="number" min="1" max="50" value="${maxOvers}" oninput="recalcChaseSimulator()" />
+      </div>
+    </div>
+    <div id="sim-output-strip" class="sim-output-strip"></div>
+  `;
+  recalcChaseSimulator();
+};
+
+// 4. Head-to-Head Player Comparison Arena inside Player Stats
+function swapPlayerComparison() {
+  const tmp = p2pLeftName;
+  p2pLeftName = p2pRightName;
+  p2pRightName = tmp;
+  renderPlayerHeadToHead();
+}
+
+function renderPlayerHeadToHead() {
+  const profileBox = document.getElementById("player-profile-box");
+  if (!profileBox) return;
+
+  let arena = document.getElementById("p2p-arena-card");
+  if (!arena) {
+    arena = document.createElement("div");
+    arena.id = "p2p-arena-card";
+    arena.className = "p2p-card";
+    profileBox.insertAdjacentElement("afterend", arena);
+  }
+
+  const p1 = SAMPLE_PLAYERS.find((p) => p.name === p2pLeftName) || SAMPLE_PLAYERS[0];
+  const p2 = SAMPLE_PLAYERS.find((p) => p.name === p2pRightName) || SAMPLE_PLAYERS[1];
+
+  const options = (sel) =>
+    SAMPLE_PLAYERS.map(
+      (p) => `<option value="${escapeHtml(p.name)}" ${p.name === sel ? "selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.country)})</option>`
+    ).join("");
+
+  arena.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Head-to-Head Player Comparison</strong>
+      <div class="compare-header-actions">
+        <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+        <button type="button" class="compare-swap-btn" onclick="swapPlayerComparison()">Swap Players</button>
+      </div>
+    </div>
+    <div class="p2p-controls">
+      <select class="compare-select" onchange="p2pLeftName=this.value; renderPlayerHeadToHead();">${options(p1.name)}</select>
+      <select class="compare-select" onchange="p2pRightName=this.value; renderPlayerHeadToHead();">${options(p2.name)}</select>
+    </div>
+    <div class="table-wrap" style="margin-top:12px;">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Metric</th>
+            <th>${escapeHtml(p1.name)}</th>
+            <th>${escapeHtml(p2.name)}</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td><strong>Role</strong></td><td>${escapeHtml(p1.role)}</td><td>${escapeHtml(p2.role)}</td></tr>
+          <tr><td><strong>ODI Matches / Output</strong></td><td>${p1.odi.mat} • <strong>${escapeHtml(p1.odi.runs)}</strong></td><td>${p2.odi.mat} • <strong>${escapeHtml(p2.odi.runs)}</strong></td></tr>
+          <tr><td><strong>ODI Avg / SR-Econ</strong></td><td>${escapeHtml(p1.odi.avg)} / ${escapeHtml(p1.odi.sr)}</td><td>${escapeHtml(p2.odi.avg)} / ${escapeHtml(p2.odi.sr)}</td></tr>
+          <tr><td><strong>T20I Matches / Output</strong></td><td>${p1.t20i.mat} • <strong>${escapeHtml(p1.t20i.runs)}</strong></td><td>${p2.t20i.mat} • <strong>${escapeHtml(p2.t20i.runs)}</strong></td></tr>
+          <tr><td><strong>T20I Avg / SR-Econ</strong></td><td>${escapeHtml(p1.t20i.avg)} / ${escapeHtml(p1.t20i.sr)}</td><td>${escapeHtml(p2.t20i.avg)} / ${escapeHtml(p2.t20i.sr)}</td></tr>
+          <tr><td><strong>IPL Matches / Output</strong></td><td>${p1.ipl.mat} • <strong>${escapeHtml(p1.ipl.runs)}</strong></td><td>${p2.ipl.mat} • <strong>${escapeHtml(p2.ipl.runs)}</strong></td></tr>
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+
+// 5. Series Points & NRR What-If Simulator inside Points Table
+let simStandingsData = [
+  { team: "India", p: 5, w: 4, l: 1, nrr: 1.24, pts: 8 },
+  { team: "Australia", p: 5, w: 3, l: 2, nrr: 0.81, pts: 6 },
+  { team: "England", p: 5, w: 2, l: 3, nrr: -0.32, pts: 4 },
+  { team: "South Africa", p: 5, w: 1, l: 4, nrr: -0.95, pts: 2 }
+];
+
+function applySimulatedResult() {
+  const winTeam = document.getElementById("nrr-win-team")?.value;
+  const loseTeam = document.getElementById("nrr-lose-team")?.value;
+  const margin = Math.max(0.05, Math.min(2.5, Number(document.getElementById("nrr-margin")?.value || 0.45)));
+  if (!winTeam || !loseTeam || winTeam === loseTeam) return;
+
+  simStandingsData = simStandingsData
+    .map((row) => {
+      if (row.team === winTeam) {
+        return { ...row, p: row.p + 1, w: row.w + 1, pts: row.pts + 2, nrr: Number((row.nrr + margin).toFixed(3)) };
+      }
+      if (row.team === loseTeam) {
+        return { ...row, p: row.p + 1, l: row.l + 1, nrr: Number((row.nrr - margin).toFixed(3)) };
+      }
+      return row;
+    })
+    .sort((a, b) => b.pts - a.pts || b.nrr - a.nrr);
+
+  renderPointsWhatIfSimulator();
+}
+
+function resetSimulatedStandings() {
+  simStandingsData = [
+    { team: "India", p: 5, w: 4, l: 1, nrr: 1.24, pts: 8 },
+    { team: "Australia", p: 5, w: 3, l: 2, nrr: 0.81, pts: 6 },
+    { team: "England", p: 5, w: 2, l: 3, nrr: -0.32, pts: 4 },
+    { team: "South Africa", p: 5, w: 1, l: 4, nrr: -0.95, pts: 2 }
+  ];
+  renderPointsWhatIfSimulator();
+}
+
+function renderPointsWhatIfSimulator() {
+  const tbody = document.getElementById("standings-body");
+  if (!tbody) return;
+
+  tbody.innerHTML = simStandingsData
+    .map(
+      (t, idx) => `
+      <tr>
+        <td>${idx + 1}</td>
+        <td><strong>${escapeHtml(t.team)}</strong></td>
+        <td>${t.p}</td>
+        <td>${t.w}</td>
+        <td>${t.l}</td>
+        <td>${t.nrr >= 0 ? `+${t.nrr.toFixed(3)}` : t.nrr.toFixed(3)}</td>
+        <td><strong>${t.pts}</strong></td>
+      </tr>
+    `
+    )
+    .join("");
+
+  const tableWrap = tbody.closest(".table-wrap") || tbody.parentElement;
+  if (!tableWrap) return;
+
+  let simBox = document.getElementById("nrr-sim-card");
+  if (!simBox) {
+    simBox = document.createElement("div");
+    simBox.id = "nrr-sim-card";
+    simBox.className = "nrr-sim-card";
+    tableWrap.insertAdjacentElement("afterend", simBox);
+  }
+
+  const teamOptions = simStandingsData
+    .map((t) => `<option value="${escapeHtml(t.team)}">${escapeHtml(t.team)}</option>`)
+    .join("");
+
+  simBox.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Points &amp; NRR What-If Simulator</strong>
+      <button type="button" class="compare-swap-btn" onclick="resetSimulatedStandings()">Reset Table</button>
+    </div>
+    <div class="nrr-sim-grid">
+      <div>
+        <label class="muted-text" style="display:block;font-size:11px;margin-bottom:4px;">Match Winner (+2 Pts)</label>
+        <select id="nrr-win-team">${teamOptions}</select>
+      </div>
+      <div>
+        <label class="muted-text" style="display:block;font-size:11px;margin-bottom:4px;">Loser</label>
+        <select id="nrr-lose-team">${simStandingsData
+          .map((t, i) => `<option value="${escapeHtml(t.team)}" ${i === 1 ? "selected" : ""}>${escapeHtml(t.team)}</option>`)
+          .join("")}</select>
+      </div>
+      <div>
+        <label class="muted-text" style="display:block;font-size:11px;margin-bottom:4px;">NRR Swing (+/-)</label>
+        <input id="nrr-margin" type="number" step="0.05" min="0.05" max="2.5" value="0.35" />
+      </div>
+      <div style="display:flex;align-items:flex-end;">
+        <button type="button" class="match-pill active" style="width:100%;" onclick="applySimulatedResult()">Simulate Result</button>
+      </div>
+    </div>
+  `;
+}
+
+// 6. Keyboard Shortcuts (1-5 switch views, / focuses search)
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target?.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "select" || tag === "textarea") return;
+
+  if (e.key === "/") {
+    e.preventDefault();
+    document.getElementById("global-search")?.focus();
+    return;
+  }
+
+  const sections = [...document.querySelectorAll(".side-link")].map((b) => b.getAttribute("data-section"));
+  const num = Number(e.key);
+  if (num >= 1 && num <= sections.length && sections[num - 1]) {
+    switchSection(sections[num - 1]);
+  }
+});
+
+// Hook all new widgets into existing render cycle
+const _powerOrigRenderBroadcast = renderBroadcastMatch;
+renderBroadcastMatch = function () {
+  _powerOrigRenderBroadcast();
+  injectWinProbabilityMeter(getActiveMatch());
+};
+
+const _powerOrigUpdateBadge = updateStatusBadge;
+updateStatusBadge = function (customLabel = "") {
+  _powerOrigUpdateBadge(customLabel);
+  syncTopbarModeChip();
+};
+
+const _powerOrigRenderSecondary = renderSecondarySections;
+renderSecondarySections = function () {
+  _powerOrigRenderSecondary();
+  renderPlayerHeadToHead();
+  renderPointsWhatIfSimulator();
+};
+
+syncTopbarModeChip();
+injectWinProbabilityMeter(getActiveMatch());
+renderPlayerHeadToHead();
+renderPointsWhatIfSimulator();
