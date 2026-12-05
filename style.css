@@ -966,3 +966,51 @@ body {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+/* First-Innings Score & Target Predictor */
+.predictor-cards-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.pred-tier-box {
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  padding: 9px 10px;
+  text-align: center;
+  min-width: 0;
+}
+
+.pred-tier-box.featured {
+  border-color: var(--accent);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.pred-tier-label {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.pred-tier-score {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 3px 0;
+}
+
+.pred-tier-target {
+  font-size: 11px;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 640px) {
+  .predictor-cards-row {
+    grid-template-columns: 1fr;
+  }
+}
