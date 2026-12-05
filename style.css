@@ -1135,3 +1135,79 @@ body {
   border-color: var(--accent-2);
   color: #fde68a;
 }
+/* =========================================================
+   IPL RECORDS, STATS, SQUADS, AUCTION & ANALYSIS HUB
+   ========================================================= */
+
+.ipl-pro-hub {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 16px;
+  margin-top: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ipl-pro-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+  margin-bottom: 14px;
+}
+
+.ipl-pro-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.ipl-pro-box {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  min-width: 0;
+}
+
+.ipl-pro-box h4 {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--accent);
+}
+
+.ipl-stat-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.12);
+  font-size: 12px;
+}
+
+.ipl-stat-line:last-child {
+  border-bottom: none;
+}
+
+.ipl-squad-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.ipl-roster-tag {
+  background: #0f172a;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 4px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+}
+
+.ipl-roster-tag.trade {
+  border-color: var(--accent-2);
+  color: #fde68a;
+}
