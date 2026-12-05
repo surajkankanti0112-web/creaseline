@@ -99,11 +99,32 @@ const SAMPLE_MATCHES = [
   }
 ];
 
+function makePlayerPortraitDataUrl(initials, jerseyColor, accentColor) {
+  const svg = `
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+      <defs>
+        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0%" stop-color="#172230"/>
+          <stop offset="100%" stop-color="#0b1118"/>
+        </linearGradient>
+      </defs>
+      <rect width="120" height="120" rx="20" fill="url(#bg)"/>
+      <circle cx="60" cy="44" r="20" fill="#e2e8f0"/>
+      <path d="M24 108 C26 78, 40 68, 60 68 C80 68, 94 78, 96 108 Z" fill="${jerseyColor}"/>
+      <path d="M48 68 L60 80 L72 68" fill="none" stroke="${accentColor}" stroke-width="4" stroke-linecap="round"/>
+      <rect x="74" y="12" width="34" height="22" rx="6" fill="#0f172a" stroke="${accentColor}" stroke-width="2"/>
+      <text x="91" y="27" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#ffffff">${initials}</text>
+    </svg>
+  `.trim();
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
+}
+
 const SAMPLE_PLAYERS = [
   {
     name: "Virat Kohli",
     country: "India",
     role: "Top-Order Batter",
+    photo: makePlayerPortraitDataUrl("VK", "#1d4ed8", "#38bdf8"),
     odi: { mat: 295, runs: "13,906", hs: "183", avg: "58.18", sr: "93.54" },
     t20i: { mat: 125, runs: "4,188", hs: "122*", avg: "48.69", sr: "137.04" },
     ipl: { mat: 252, runs: "8,004", hs: "113*", avg: "38.66", sr: "131.97" }
@@ -112,6 +133,7 @@ const SAMPLE_PLAYERS = [
     name: "Rohit Sharma",
     country: "India",
     role: "Opening Batter",
+    photo: makePlayerPortraitDataUrl("RS", "#2563eb", "#f59e0b"),
     odi: { mat: 265, runs: "10,866", hs: "264", avg: "49.16", sr: "91.97" },
     t20i: { mat: 159, runs: "4,231", hs: "121*", avg: "31.34", sr: "140.89" },
     ipl: { mat: 257, runs: "6,628", hs: "109*", avg: "29.58", sr: "131.14" }
@@ -120,6 +142,7 @@ const SAMPLE_PLAYERS = [
     name: "Jasprit Bumrah",
     country: "India",
     role: "Right-Arm Fast Bowler",
+    photo: makePlayerPortraitDataUrl("JB", "#0284c7", "#34d399"),
     odi: { mat: 89, runs: "149 Wkts", hs: "6/19", avg: "23.55", sr: "4.59 Econ" },
     t20i: { mat: 70, runs: "89 Wkts", hs: "3/7", avg: "17.74", sr: "6.27 Econ" },
     ipl: { mat: 133, runs: "165 Wkts", hs: "5/10", avg: "22.51", sr: "7.30 Econ" }
@@ -128,11 +151,99 @@ const SAMPLE_PLAYERS = [
     name: "Rashid Khan",
     country: "Afghanistan",
     role: "Leg-Spin All-Rounder",
+    photo: makePlayerPortraitDataUrl("RK", "#0f766e", "#fbbf24"),
     odi: { mat: 109, runs: "194 Wkts", hs: "7/18", avg: "19.86", sr: "4.24 Econ" },
     t20i: { mat: 93, runs: "152 Wkts", hs: "5/3", avg: "13.80", sr: "6.07 Econ" },
     ipl: { mat: 121, runs: "139 Wkts", hs: "4/24", avg: "21.37", sr: "6.72 Econ" }
+  },
+  {
+    name: "Abhishek Sharma",
+    country: "India",
+    role: "Top-Order Batter & Left-Arm Spin",
+    photo: makePlayerPortraitDataUrl("AS", "#f97316", "#0f172a"),
+    odi: { mat: 2, runs: "24", hs: "16", avg: "12.00", sr: "85.71" },
+    t20i: { mat: 22, runs: "596", hs: "100", avg: "28.38", sr: "190.41" },
+    ipl: { mat: 63, runs: "1,377", hs: "75*", avg: "25.50", sr: "155.26" }
+  },
+  {
+    name: "Nitish Kumar Reddy",
+    country: "India",
+    role: "Batting All-Rounder",
+    photo: makePlayerPortraitDataUrl("NK", "#f97316", "#0f172a"),
+    odi: { mat: 3, runs: "52", hs: "23", avg: "26.00", sr: "101.96" },
+    t20i: { mat: 10, runs: "149", hs: "74", avg: "37.25", sr: "177.38" },
+    ipl: { mat: 15, runs: "303", hs: "64*", avg: "33.67", sr: "142.92" }
+  },
+  {
+    name: "Bhuvneshwar Kumar",
+    country: "India",
+    role: "Right-Arm Medium-Fast Bowler",
+    photo: makePlayerPortraitDataUrl("BK", "#f97316", "#0f172a"),
+    odi: { mat: 121, runs: "141 Wkts", hs: "5/42", avg: "35.11", sr: "5.08 Econ" },
+    t20i: { mat: 87, runs: "90 Wkts", hs: "5/4", avg: "23.10", sr: "6.96 Econ" },
+    ipl: { mat: 176, runs: "181 Wkts", hs: "5/19", avg: "27.23", sr: "7.56 Econ" }
+  },
+  {
+    name: "Suryakumar Yadav",
+    country: "India",
+    role: "Middle-Order Batter",
+    photo: makePlayerPortraitDataUrl("SY", "#1e3a8a", "#38bdf8"),
+    odi: { mat: 37, runs: "773", hs: "72*", avg: "25.76", sr: "105.02" },
+    t20i: { mat: 78, runs: "2,570", hs: "117", avg: "40.79", sr: "167.86" },
+    ipl: { mat: 150, runs: "3,594", hs: "103*", avg: "32.38", sr: "145.32" }
+  },
+  {
+    name: "Hardik Pandya",
+    country: "India",
+    role: "Pace All-Rounder",
+    photo: makePlayerPortraitDataUrl("HP", "#1e3a8a", "#38bdf8"),
+    odi: { mat: 86, runs: "1,769", hs: "92*", avg: "34.01", sr: "110.35" },
+    t20i: { mat: 109, runs: "1,700", hs: "71*", avg: "27.86", sr: "141.66" },
+    ipl: { mat: 137, runs: "2,525", hs: "91", avg: "28.69", sr: "145.61" }
+  },
+  {
+    name: "Heinrich Klaasen",
+    country: "South Africa",
+    role: "Wicketkeeper-Batter",
+    photo: makePlayerPortraitDataUrl("HK", "#1e3a8a", "#38bdf8"),
+    odi: { mat: 58, runs: "1,910", hs: "174", avg: "43.40", sr: "117.39" },
+    t20i: { mat: 55, runs: "1,000", hs: "81", avg: "23.25", sr: "141.84" },
+    ipl: { mat: 35, runs: "993", hs: "104", avg: "38.19", sr: "168.30" }
   }
 ];
+
+const SAMPLE_BOWLING_PROFILES = {
+  "Bhuvneshwar Kumar": {
+    odi: { mat: 121, wkts: 141, bbi: "5/42", avg: "35.11", econ: "5.08" },
+    t20i: { mat: 87, wkts: 90, bbi: "5/4", avg: "23.10", econ: "6.96" },
+    ipl: { mat: 176, wkts: 181, bbi: "5/19", avg: "27.23", econ: "7.56" }
+  },
+  "Jasprit Bumrah": {
+    odi: { mat: 89, wkts: 149, bbi: "6/19", avg: "23.55", econ: "4.59" },
+    t20i: { mat: 70, wkts: 89, bbi: "3/7", avg: "17.74", econ: "6.27" },
+    ipl: { mat: 133, wkts: 165, bbi: "5/10", avg: "22.51", econ: "7.30" }
+  },
+  "Rashid Khan": {
+    odi: { mat: 109, wkts: 194, bbi: "7/18", avg: "19.86", econ: "4.24" },
+    t20i: { mat: 93, wkts: 152, bbi: "5/3", avg: "13.80", econ: "6.07" },
+    ipl: { mat: 121, wkts: 139, bbi: "4/24", avg: "21.37", econ: "6.72" }
+  },
+  "Hardik Pandya": {
+    odi: { mat: 86, wkts: 84, bbi: "5/28", avg: "35.58", econ: "5.58" },
+    t20i: { mat: 109, wkts: 89, bbi: "4/16", avg: "26.44", econ: "8.18" },
+    ipl: { mat: 137, wkts: 64, bbi: "3/17", avg: "33.56", econ: "8.84" }
+  },
+  "Abhishek Sharma": {
+    odi: { mat: 2, wkts: 1, bbi: "1/20", avg: "42.00", econ: "7.00" },
+    t20i: { mat: 22, wkts: 3, bbi: "2/30", avg: "34.67", econ: "8.67" },
+    ipl: { mat: 63, wkts: 9, bbi: "2/4", avg: "25.44", econ: "8.04" }
+  },
+  "Nitish Kumar Reddy": {
+    odi: { mat: 3, wkts: 0, bbi: "—", avg: "—", econ: "7.50" },
+    t20i: { mat: 10, wkts: 3, bbi: "2/23", avg: "24.33", econ: "8.11" },
+    ipl: { mat: 15, wkts: 2, bbi: "1/17", avg: "38.50", econ: "9.62" }
+  }
+};
 
 const DEFAULT_WATCHLIST_TEAMS = ["IND", "SRH", "AUS", "RSA", "KUW"];
 
@@ -156,7 +267,7 @@ let activeHistoryFilter = "ALL";
 let searchTerm = "";
 let compareLeftId = "";
 let compareRightId = "";
-let activeSimTab = "chase";
+let activeSimTab = "predict";
 let p2pLeftName = SAMPLE_PLAYERS[0]?.name || "Virat Kohli";
 let p2pRightName = SAMPLE_PLAYERS[1]?.name || "Rohit Sharma";
 let activeThemeKey = localStorage.getItem("creaseline_theme") || "cyan";
@@ -295,10 +406,9 @@ function buildFallbackWorm(runsText, oversText, isTeamA) {
   const oversMatch = String(oversText || "").match(/(\d+(?:\.\d+)?)/);
   const totalRuns = runsMatch ? Number(runsMatch[1]) : 0;
   const maxOv = oversMatch ? Math.min(50, Math.max(1, Math.ceil(Number(oversMatch[1])))) : 0;
-  const axis = Array.from({ length: 20 }, (_, i) => i + 1);
 
   if (totalRuns <= 0 || maxOv <= 0) {
-    return { oversAxis: axis, worm: Array(20).fill(null) };
+    return { oversAxis: Array.from({ length: 20 }, (_, i) => i + 1), worm: Array(20).fill(null) };
   }
 
   const worm = Array.from({ length: maxOv }, (_, idx) => {
@@ -756,6 +866,81 @@ function clearCreaseLineApiCache() {
   renderChaseSimulator(getActiveMatch());
 }
 
+function computeScorePredictions() {
+  const runs = Math.max(0, Number(document.getElementById("pred-runs")?.value || 0));
+  const wkts = Math.min(10, Math.max(0, Number(document.getElementById("pred-wkts")?.value || 0)));
+  const ovInput = Math.max(0, Number(document.getElementById("pred-overs")?.value || 0));
+  const maxOv = Math.max(1, Number(document.getElementById("pred-max-overs")?.value || 20));
+
+  const wholeOv = Math.floor(ovInput);
+  const ballsPart = Math.min(5, Math.round((ovInput - wholeOv) * 10));
+  const ballsBowled = wholeOv * 6 + ballsPart;
+  const totalBalls = maxOv * 6;
+  const ballsLeft = Math.max(0, totalBalls - ballsBowled);
+
+  const crr = ballsBowled > 0 ? (runs * 6) / ballsBowled : 0;
+  const wicketsPenalty = Math.max(0.65, 1 - wkts * 0.035);
+
+  const linearTotal = ballsBowled > 0 ? Math.round(runs + (crr * ballsLeft) / 6) : runs;
+  const accelTotal = ballsBowled > 0 ? Math.round(runs + ((crr * 1.25 * wicketsPenalty) * ballsLeft) / 6) : runs;
+  const safeTotal = ballsBowled > 0 ? Math.round(runs + ((crr * 0.9 * wicketsPenalty) * ballsLeft) / 6) : runs;
+
+  return {
+    crr: crr.toFixed(2),
+    ballsLeft,
+    safeTotal,
+    linearTotal,
+    accelTotal
+  };
+}
+
+function recalcScorePredictor() {
+  const out = document.getElementById("pred-output-wrap");
+  if (!out) return;
+
+  const p = computeScorePredictions();
+  out.innerHTML = `
+    <div class="sim-output-strip">
+      <span>Current RR: <strong>${p.crr}</strong></span>
+      <span>Balls Remaining: <strong>${p.ballsLeft}</strong></span>
+    </div>
+    <div class="predictor-cards-row">
+      <div class="pred-tier-box">
+        <div class="pred-tier-label">Conservative (0.9x)</div>
+        <div class="pred-tier-score">${p.safeTotal}</div>
+        <div class="pred-tier-target">Target: ${p.safeTotal + 1}</div>
+      </div>
+      <div class="pred-tier-box featured">
+        <div class="pred-tier-label">At Current Pace</div>
+        <div class="pred-tier-score">${p.linearTotal}</div>
+        <div class="pred-tier-target">Target: ${p.linearTotal + 1}</div>
+      </div>
+      <div class="pred-tier-box">
+        <div class="pred-tier-label">Death Surge (1.25x)</div>
+        <div class="pred-tier-score">${p.accelTotal}</div>
+        <div class="pred-tier-target">Target: ${p.accelTotal + 1}</div>
+      </div>
+    </div>
+  `;
+}
+
+function applyPredictedTargetToChase(mode = "linear") {
+  const p = computeScorePredictions();
+  const chosenTotal = mode === "accel" ? p.accelTotal : mode === "safe" ? p.safeTotal : p.linearTotal;
+  const predictedTarget = chosenTotal + 1;
+
+  activeSimTab = "chase";
+  renderChaseSimulator(getActiveMatch());
+
+  const targetInput = document.getElementById("sim-target");
+  const scoreInput = document.getElementById("sim-score");
+  const oversInput = document.getElementById("sim-overs");
+  if (targetInput) targetInput.value = predictedTarget;
+  if (scoreInput) scoreInput.value = 0;
+  if (oversInput) oversInput.value = 0;
+  recalcChaseSimulator();
+}
+
 function recalcDlsSimulator() {
   const out = document.getElementById("dls-output-strip");
   if (!out) return;
@@ -791,17 +976,50 @@ function renderChaseSimulator(matchObj) {
 
   const parsedTarget = parseInt((matchObj?.teamB?.score?.match(/\d+/) || ["175"])[0], 10) + 1;
   const parsedCurrent = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["110"])[0], 10);
+  const parsedWkts = parseInt((matchObj?.teamA?.score?.match(/\/(\d+)/) || ["", "2"])[1], 10);
   const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 13.0;
   const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
   const cacheInfo = getCacheStats();
 
   const tabsHtml = `
     <div class="tool-tabs-row">
+      <button type="button" class="tool-tab-btn ${activeSimTab === "predict" ? "active" : ""}" onclick="switchBroadcastToolTab('predict')">Score Predictor</button>
       <button type="button" class="tool-tab-btn ${activeSimTab === "chase" ? "active" : ""}" onclick="switchBroadcastToolTab('chase')">Chase Calculator</button>
       <button type="button" class="tool-tab-btn ${activeSimTab === "dls" ? "active" : ""}" onclick="switchBroadcastToolTab('dls')">DLS Rain Target</button>
       <button type="button" class="tool-tab-btn ${activeSimTab === "cache" ? "active" : ""}" onclick="switchBroadcastToolTab('cache')">Cache &amp; Shortcuts</button>
     </div>
   `;
+
+  if (activeSimTab === "predict") {
+    simCard.innerHTML = `
+      ${tabsHtml}
+      <div class="sim-grid">
+        <div class="sim-field">
+          <label for="pred-runs">Current Runs</label>
+          <input id="pred-runs" type="number" min="0" value="${parsedCurrent}" oninput="recalcScorePredictor()" />
+        </div>
+        <div class="sim-field">
+          <label for="pred-wkts">Wickets Lost</label>
+          <input id="pred-wkts" type="number" min="0" max="10" value="${parsedWkts}" oninput="recalcScorePredictor()" />
+        </div>
+        <div class="sim-field">
+          <label for="pred-overs">Overs Bowled</label>
+          <input id="pred-overs" type="number" step="0.1" min="0.1" max="${maxOvers}" value="${Math.min(maxOvers, parsedOvers)}" oninput="recalcScorePredictor()" />
+        </div>
+        <div class="sim-field">
+          <label for="pred-max-overs">Innings Overs</label>
+          <input id="pred-max-overs" type="number" min="1" max="50" value="${maxOvers}" oninput="recalcScorePredictor()" />
+        </div>
+      </div>
+      <div id="pred-output-wrap"></div>
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
+        <button type="button" class="compare-swap-btn" onclick="applyPredictedTargetToChase('linear')">Simulate Chasing Pace Target →</button>
+        <button type="button" class="compare-swap-btn" onclick="applyPredictedTargetToChase('accel')">Simulate Death Surge Target →</button>
+      </div>
+    `;
+    recalcScorePredictor();
+    return;
+  }
 
   if (activeSimTab === "dls") {
     simCard.innerHTML = `
@@ -1742,9 +1960,17 @@ async function fetchAndRenderPlayers(query, autoLoadFirst = true) {
   const listEl = document.getElementById("player-results-list");
   const box = document.getElementById("player-profile-box");
 
-  if (MAINTENANCE_MODE || !cleanQuery) {
+  if (!cleanQuery) {
     if (listEl) listEl.innerHTML = "";
     renderPlayerStatsSection();
+    return;
+  }
+
+  if (MAINTENANCE_MODE) {
+    const localHit = SAMPLE_PLAYERS.find((p) =>
+      `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(cleanQuery.toLowerCase())
+    );
+    renderSamplePlayer(localHit ? localHit.name : cleanQuery);
     return;
   }
 
@@ -1756,8 +1982,13 @@ async function fetchAndRenderPlayers(query, autoLoadFirst = true) {
   if (payload.status !== "success" || !Array.isArray(payload.data) || payload.data.length === 0) {
     livePlayerSearchList = [];
     if (listEl) listEl.innerHTML = "";
-    if (box) {
-      box.innerHTML = `<div class="muted-text">No live players found for "${escapeHtml(cleanQuery)}".</div>`;
+    const localHit = SAMPLE_PLAYERS.find((p) =>
+      `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(cleanQuery.toLowerCase())
+    );
+    if (localHit) {
+      renderSamplePlayer(localHit.name);
+    } else if (box) {
+      box.innerHTML = `<div class="muted-text">No players found for "${escapeHtml(cleanQuery)}".</div>`;
     }
     return;
   }
@@ -1911,6 +2142,43 @@ async function loadLivePlayerInfo(playerId, chipBtn = null) {
   `;
 }
 
+function buildBowlingTableHtml(playerName) {
+  const bowl = SAMPLE_BOWLING_PROFILES[playerName];
+  if (!bowl) return "";
+
+  const formats = ["odi", "t20i", "ipl"];
+  const rows = formats
+    .filter((fmt) => bowl[fmt])
+    .map((fmt) => {
+      const row = bowl[fmt];
+      return `
+        <tr>
+          <td><strong>${fmt.toUpperCase()}</strong></td>
+          <td>${escapeHtml(row.mat)}</td>
+          <td><strong>${escapeHtml(row.wkts)}</strong></td>
+          <td>${escapeHtml(row.bbi)}</td>
+          <td>${escapeHtml(row.avg)}</td>
+          <td>${escapeHtml(row.econ)}</td>
+        </tr>
+      `;
+    })
+    .join("");
+
+  return `
+    <div style="margin-top:14px;">
+      <div style="font-weight:700;font-size:13px;margin-bottom:6px;color:var(--accent);">Career Bowling</div>
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr><th>Format</th><th>Mat</th><th>Wkts</th><th>BBI</th><th>Avg</th><th>Econ</th></tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
 function swapPlayerComparison() {
   const tmp = p2pLeftName;
   p2pLeftName = p2pRightName;
@@ -1938,6 +2206,20 @@ function renderPlayerHeadToHead() {
       (p) => `<option value="${escapeHtml(p.name)}" ${p.name === sel ? "selected" : ""}>${escapeHtml(p.name)} (${escapeHtml(p.country)})</option>`
     ).join("");
 
+  const p1Header = `
+    <span class="p2p-player-cell">
+      ${p1?.photo ? `<img class="p2p-mini-avatar" src="${escapeHtml(p1.photo)}" alt="${escapeHtml(p1.name)}" />` : ""}
+      <span>${escapeHtml(p1.name)}</span>
+    </span>
+  `;
+
+  const p2Header = `
+    <span class="p2p-player-cell">
+      ${p2?.photo ? `<img class="p2p-mini-avatar" src="${escapeHtml(p2.photo)}" alt="${escapeHtml(p2.name)}" />` : ""}
+      <span>${escapeHtml(p2.name)}</span>
+    </span>
+  `;
+
   arena.innerHTML = `
     <div class="compare-header-row">
       <strong style="font-size:13px;color:var(--accent);">Head-to-Head Player Comparison</strong>
@@ -1955,8 +2237,8 @@ function renderPlayerHeadToHead() {
         <thead>
           <tr>
             <th>Metric</th>
-            <th>${escapeHtml(p1.name)}</th>
-            <th>${escapeHtml(p2.name)}</th>
+            <th>${p1Header}</th>
+            <th>${p2Header}</th>
           </tr>
         </thead>
         <tbody>
@@ -2029,9 +2311,13 @@ function renderSamplePlayer(name) {
     pill.classList.toggle("active", pill.textContent.trim() === player.name);
   });
 
+  const portraitHtml = player.photo
+    ? `<div class="player-portrait-lg"><img src="${escapeHtml(player.photo)}" alt="${escapeHtml(player.name)}" /></div>`
+    : renderPlayerAvatar(player.name, "");
+
   box.innerHTML = `
     <div class="player-header">
-      ${renderPlayerAvatar(player.name, "")}
+      ${portraitHtml}
       <div>
         <h3 style="margin:0;">${escapeHtml(player.name)}</h3>
         <div class="muted-text">${escapeHtml(player.country)} • ${escapeHtml(player.role)} (${MAINTENANCE_MODE ? "Maintenance Sample" : "Live"})</div>
@@ -2047,6 +2333,7 @@ function renderSamplePlayer(name) {
         </tbody>
       </table>
     </div>
+    ${buildBowlingTableHtml(player.name)}
   `;
 }
 
@@ -2374,326 +2661,3 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
-// =========================================================
-// FIRST-INNINGS SCORE & TARGET PREDICTOR (0 API HITS)
-// =========================================================
-
-function computeScorePredictions() {
-  const runs = Math.max(0, Number(document.getElementById("pred-runs")?.value || 0));
-  const wkts = Math.min(10, Math.max(0, Number(document.getElementById("pred-wkts")?.value || 0)));
-  const ovInput = Math.max(0, Number(document.getElementById("pred-overs")?.value || 0));
-  const maxOv = Math.max(1, Number(document.getElementById("pred-max-overs")?.value || 20));
-
-  const wholeOv = Math.floor(ovInput);
-  const ballsPart = Math.min(5, Math.round((ovInput - wholeOv) * 10));
-  const ballsBowled = wholeOv * 6 + ballsPart;
-  const totalBalls = maxOv * 6;
-  const ballsLeft = Math.max(0, totalBalls - ballsBowled);
-
-  const crr = ballsBowled > 0 ? (runs * 6) / ballsBowled : 0;
-  const wicketsPenalty = Math.max(0.65, 1 - wkts * 0.035);
-
-  const linearTotal = ballsBowled > 0 ? Math.round(runs + (crr * ballsLeft) / 6) : runs;
-  const accelTotal = ballsBowled > 0 ? Math.round(runs + ((crr * 1.25 * wicketsPenalty) * ballsLeft) / 6) : runs;
-  const safeTotal = ballsBowled > 0 ? Math.round(runs + ((crr * 0.9 * wicketsPenalty) * ballsLeft) / 6) : runs;
-
-  return {
-    crr: crr.toFixed(2),
-    ballsLeft,
-    safeTotal,
-    linearTotal,
-    accelTotal
-  };
-}
-
-function recalcScorePredictor() {
-  const out = document.getElementById("pred-output-wrap");
-  if (!out) return;
-
-  const p = computeScorePredictions();
-  out.innerHTML = `
-    <div class="sim-output-strip">
-      <span>Current RR: <strong>${p.crr}</strong></span>
-      <span>Balls Remaining: <strong>${p.ballsLeft}</strong></span>
-    </div>
-    <div class="predictor-cards-row">
-      <div class="pred-tier-box">
-        <div class="pred-tier-label">Conservative (0.9x)</div>
-        <div class="pred-tier-score">${p.safeTotal}</div>
-        <div class="pred-tier-target">Target: ${p.safeTotal + 1}</div>
-      </div>
-      <div class="pred-tier-box featured">
-        <div class="pred-tier-label">At Current Pace</div>
-        <div class="pred-tier-score">${p.linearTotal}</div>
-        <div class="pred-tier-target">Target: ${p.linearTotal + 1}</div>
-      </div>
-      <div class="pred-tier-box">
-        <div class="pred-tier-label">Death Surge (1.25x)</div>
-        <div class="pred-tier-score">${p.accelTotal}</div>
-        <div class="pred-tier-target">Target: ${p.accelTotal + 1}</div>
-      </div>
-    </div>
-  `;
-}
-
-function applyPredictedTargetToChase(mode = "linear") {
-  const p = computeScorePredictions();
-  const chosenTotal = mode === "accel" ? p.accelTotal : mode === "safe" ? p.safeTotal : p.linearTotal;
-  const predictedTarget = chosenTotal + 1;
-
-  activeSimTab = "chase";
-  renderChaseSimulator(getActiveMatch());
-
-  const targetInput = document.getElementById("sim-target");
-  const scoreInput = document.getElementById("sim-score");
-  const oversInput = document.getElementById("sim-overs");
-  if (targetInput) targetInput.value = predictedTarget;
-  if (scoreInput) scoreInput.value = 0;
-  if (oversInput) oversInput.value = 0;
-  recalcChaseSimulator();
-}
-
-const _predOrigRenderChaseSimulator = renderChaseSimulator;
-renderChaseSimulator = function (matchObj) {
-  if (activeSimTab !== "predict") {
-    _predOrigRenderChaseSimulator(matchObj);
-    const tabsRow = document.querySelector("#sim-widget-card .tool-tabs-row");
-    if (tabsRow && !tabsRow.querySelector("[data-tab='predict']")) {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "tool-tab-btn";
-      btn.setAttribute("data-tab", "predict");
-      btn.textContent = "Score Predictor";
-      btn.onclick = () => switchBroadcastToolTab("predict");
-      tabsRow.insertBefore(btn, tabsRow.firstChild);
-    }
-    return;
-  }
-
-  const scoreCard = document.getElementById("score-summary-card");
-  if (!scoreCard) return;
-
-  let simCard = document.getElementById("sim-widget-card");
-  if (!simCard) {
-    simCard = document.createElement("div");
-    simCard.id = "sim-widget-card";
-    simCard.className = "sim-widget-card";
-    scoreCard.insertAdjacentElement("afterend", simCard);
-  }
-
-  const parsedRuns = parseInt((matchObj?.teamA?.score?.match(/\d+/) || ["92"])[0], 10);
-  const parsedWkts = parseInt((matchObj?.teamA?.score?.match(/\/(\d+)/) || ["", "2"])[1], 10);
-  const parsedOvers = parseFloat(matchObj?.teamA?.overs) || 11.2;
-  const maxOvers = matchObj?.format === "ODI" ? 50 : 20;
-
-  simCard.innerHTML = `
-    <div class="tool-tabs-row">
-      <button type="button" class="tool-tab-btn active" data-tab="predict" onclick="switchBroadcastToolTab('predict')">Score Predictor</button>
-      <button type="button" class="tool-tab-btn" onclick="switchBroadcastToolTab('chase')">Chase Calculator</button>
-      <button type="button" class="tool-tab-btn" onclick="switchBroadcastToolTab('dls')">DLS Rain Target</button>
-      <button type="button" class="tool-tab-btn" onclick="switchBroadcastToolTab('cache')">Cache &amp; Shortcuts</button>
-    </div>
-    <div class="sim-grid">
-      <div class="sim-field">
-        <label for="pred-runs">Current Runs</label>
-        <input id="pred-runs" type="number" min="0" value="${parsedRuns}" oninput="recalcScorePredictor()" />
-      </div>
-      <div class="sim-field">
-        <label for="pred-wkts">Wickets Lost</label>
-        <input id="pred-wkts" type="number" min="0" max="10" value="${parsedWkts}" oninput="recalcScorePredictor()" />
-      </div>
-      <div class="sim-field">
-        <label for="pred-overs">Overs Bowled</label>
-        <input id="pred-overs" type="number" step="0.1" min="0.1" max="${maxOvers}" value="${Math.min(maxOvers, parsedOvers)}" oninput="recalcScorePredictor()" />
-      </div>
-      <div class="sim-field">
-        <label for="pred-max-overs">Innings Overs</label>
-        <input id="pred-max-overs" type="number" min="1" max="50" value="${maxOvers}" oninput="recalcScorePredictor()" />
-      </div>
-    </div>
-    <div id="pred-output-wrap"></div>
-    <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;">
-      <button type="button" class="compare-swap-btn" onclick="applyPredictedTargetToChase('linear')">Simulate Chasing Pace Target →</button>
-      <button type="button" class="compare-swap-btn" onclick="applyPredictedTargetToChase('accel')">Simulate Death Surge Target →</button>
-    </div>
-  `;
-
-  recalcScorePredictor();
-};
-
-renderChaseSimulator(getActiveMatch());
-// =========================================================
-// PLAYER PROFILE PORTRAITS FOR SAMPLE & H2H CARDS (0 API HITS)
-// =========================================================
-
-function makePlayerPortraitDataUrl(initials, jerseyColor, accentColor) {
-  const svg = `
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-      <defs>
-        <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stop-color="#172230"/>
-          <stop offset="100%" stop-color="#0b1118"/>
-        </linearGradient>
-      </defs>
-      <rect width="120" height="120" rx="20" fill="url(#bg)"/>
-      <circle cx="60" cy="44" r="20" fill="#e2e8f0"/>
-      <path d="M24 108 C26 78, 40 68, 60 68 C80 68, 94 78, 96 108 Z" fill="${jerseyColor}"/>
-      <path d="M48 68 L60 80 L72 68" fill="none" stroke="${accentColor}" stroke-width="4" stroke-linecap="round"/>
-      <rect x="74" y="12" width="34" height="22" rx="6" fill="#0f172a" stroke="${accentColor}" stroke-width="2"/>
-      <text x="91" y="27" text-anchor="middle" font-family="system-ui, sans-serif" font-size="12" font-weight="800" fill="#ffffff">${initials}</text>
-    </svg>
-  `.trim();
-  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
-}
-
-const PLAYER_PORTRAIT_MAP = {
-  "Virat Kohli": makePlayerPortraitDataUrl("VK", "#1d4ed8", "#38bdf8"),
-  "Rohit Sharma": makePlayerPortraitDataUrl("RS", "#2563eb", "#f59e0b"),
-  "Jasprit Bumrah": makePlayerPortraitDataUrl("JB", "#0284c7", "#34d399"),
-  "Rashid Khan": makePlayerPortraitDataUrl("RK", "#0f766e", "#fbbf24")
-};
-
-SAMPLE_PLAYERS.forEach((p) => {
-  if (!p.photo) {
-    p.photo = PLAYER_PORTRAIT_MAP[p.name] || makePlayerPortraitDataUrl(
-      String(p.name || "PL").split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase(),
-      "#1e293b",
-      "#38bdf8"
-    );
-  }
-});
-
-const _portraitOrigRenderSamplePlayer = renderSamplePlayer;
-renderSamplePlayer = function (name) {
-  _portraitOrigRenderSamplePlayer(name);
-  const player = SAMPLE_PLAYERS.find((p) => p.name === name) || SAMPLE_PLAYERS[0];
-  const box = document.getElementById("player-profile-box");
-  const avatarEl = box?.querySelector(".player-header .avatar-circle");
-  if (avatarEl && player?.photo) {
-    avatarEl.outerHTML = `
-      <div class="player-portrait-lg">
-        <img src="${escapeHtml(player.photo)}" alt="${escapeHtml(player.name)}" />
-      </div>
-    `;
-  }
-};
-
-const _portraitOrigRenderH2H = renderPlayerHeadToHead;
-renderPlayerHeadToHead = function () {
-  _portraitOrigRenderH2H();
-  const arena = document.getElementById("p2p-arena-card");
-  if (!arena) return;
-
-  const p1 = SAMPLE_PLAYERS.find((p) => p.name === p2pLeftName) || SAMPLE_PLAYERS[0];
-  const p2 = SAMPLE_PLAYERS.find((p) => p.name === p2pRightName) || SAMPLE_PLAYERS[1];
-  const headerCells = arena.querySelectorAll("thead th");
-
-  if (headerCells[1] && p1?.photo) {
-    headerCells[1].innerHTML = `
-      <span class="p2p-player-cell">
-        <img class="p2p-mini-avatar" src="${escapeHtml(p1.photo)}" alt="${escapeHtml(p1.name)}" />
-        <span>${escapeHtml(p1.name)}</span>
-      </span>
-    `;
-  }
-  if (headerCells[2] && p2?.photo) {
-    headerCells[2].innerHTML = `
-      <span class="p2p-player-cell">
-        <img class="p2p-mini-avatar" src="${escapeHtml(p2.photo)}" alt="${escapeHtml(p2.name)}" />
-        <span>${escapeHtml(p2.name)}</span>
-      </span>
-    `;
-  }
-};
-
-if (document.getElementById("player-profile-box")) {
-  renderSamplePlayer(selectedPlayerName);
-  renderPlayerHeadToHead();
-}
-// =========================================================
-// EXPANDED PLAYER ROSTER & QUOTA-SAFE PLAYER SEARCH (0 HITS)
-// =========================================================
-
-const EXTRA_SAMPLE_PLAYERS = [
-  {
-    name: "Suryakumar Yadav",
-    country: "India",
-    role: "Middle-Order Batter",
-    odi: { mat: 37, runs: "773", hs: "72*", avg: "25.76", sr: "105.02" },
-    t20i: { mat: 78, runs: "2,570", hs: "117", avg: "40.79", sr: "167.86" },
-    ipl: { mat: 150, runs: "3,594", hs: "103*", avg: "32.38", sr: "145.32" }
-  },
-  {
-    name: "Hardik Pandya",
-    country: "India",
-    role: "Pace All-Rounder",
-    odi: { mat: 86, runs: "1,769", hs: "92*", avg: "34.01", sr: "110.35" },
-    t20i: { mat: 109, runs: "1,700", hs: "71*", avg: "27.86", sr: "141.66" },
-    ipl: { mat: 137, runs: "2,525", hs: "91", avg: "28.69", sr: "145.61" }
-  },
-  {
-    name: "Heinrich Klaasen",
-    country: "South Africa",
-    role: "Wicketkeeper-Batter",
-    odi: { mat: 58, runs: "1,910", hs: "174", avg: "43.40", sr: "117.39" },
-    t20i: { mat: 55, runs: "1,000", hs: "81", avg: "23.25", sr: "141.84" },
-    ipl: { mat: 35, runs: "993", hs: "104", avg: "38.19", sr: "168.30" }
-  },
-  {
-    name: "Pat Cummins",
-    country: "Australia",
-    role: "Right-Arm Fast Bowler",
-    odi: { mat: 90, runs: "143 Wkts", hs: "5/70", avg: "28.60", sr: "5.24 Econ" },
-    t20i: { mat: 57, runs: "66 Wkts", hs: "3/15", avg: "24.57", sr: "7.37 Econ" },
-    ipl: { mat: 58, runs: "63 Wkts", hs: "4/34", avg: "30.47", sr: "8.75 Econ" }
-  },
-  {
-    name: "Travis Head",
-    country: "Australia",
-    role: "Opening Batter",
-    odi: { mat: 69, runs: "2,645", hs: "154*", avg: "44.08", sr: "104.58" },
-    t20i: { mat: 38, runs: "1,093", hs: "91", avg: "33.12", sr: "160.49" },
-    ipl: { mat: 25, runs: "772", hs: "102", avg: "36.76", sr: "173.87" }
-  },
-  {
-    name: "KL Rahul",
-    country: "India",
-    role: "Wicketkeeper-Batter",
-    odi: { mat: 77, runs: "2,851", hs: "112", avg: "49.15", sr: "87.56" },
-    t20i: { mat: 72, runs: "2,265", hs: "110*", avg: "37.75", sr: "139.12" },
-    ipl: { mat: 132, runs: "4,683", hs: "132*", avg: "45.46", sr: "134.61" }
-  }
-];
-
-EXTRA_SAMPLE_PLAYERS.forEach((extra) => {
-  if (!SAMPLE_PLAYERS.some((p) => p.name === extra.name)) {
-    if (typeof makePlayerPortraitDataUrl === "function") {
-      const initials = extra.name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
-      extra.photo = makePlayerPortraitDataUrl(initials, "#1e3a8a", "#38bdf8");
-    }
-    SAMPLE_PLAYERS.push(extra);
-  }
-});
-
-const _quotaSafeOrigFetchPlayers = fetchAndRenderPlayers;
-fetchAndRenderPlayers = async function (query, autoLoadFirst = true) {
-  const cleanQuery = String(query || "").trim();
-  if (!cleanQuery) {
-    renderPlayerStatsSection();
-    return;
-  }
-
-  await _quotaSafeOrigFetchPlayers(cleanQuery, autoLoadFirst);
-
-  const box = document.getElementById("player-profile-box");
-  if (box && box.textContent.includes("No live players found")) {
-    const localHit = SAMPLE_PLAYERS.find((p) =>
-      `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(cleanQuery.toLowerCase())
-    );
-    if (localHit) {
-      renderSamplePlayer(localHit.name);
-    }
-  }
-};
-
-renderPlayerStatsSection();
