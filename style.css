@@ -29,7 +29,7 @@ body {
 }
 
 .sidebar {
-  width: 228px;
+  width: 232px;
   flex-shrink: 0;
   background: var(--panel);
   border-right: 1px solid var(--border);
@@ -165,7 +165,7 @@ body {
 
 .cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 10px;
 }
 
@@ -208,7 +208,7 @@ body {
   padding: 7px 10px;
   font-size: 12px;
   flex: 1;
-  min-width: 120px;
+  min-width: 110px;
 }
 
 .compare-swap-btn,
@@ -272,6 +272,72 @@ body {
 .ball-w {
   border-color: #f87171;
   color: #f87171;
+}
+
+.ball-pad-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ball-pad-btn {
+  background: var(--panel-alt);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.ball-pad-btn.boundary {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.ball-pad-btn.wicket {
+  border-color: #f87171;
+  color: #f87171;
+}
+
+.super-over-card {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.super-over-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.super-over-team-box {
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+.super-over-team-box.active-bat {
+  border-color: var(--accent);
+}
+
+.super-over-verdict {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
 }
 
 .commentary-list,
@@ -588,5 +654,9 @@ body {
 
   .sidebar-footer {
     margin-top: 0;
+  }
+
+  .super-over-scoreboard {
+    grid-template-columns: 1fr;
   }
 }
