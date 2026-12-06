@@ -3349,3 +3349,316 @@ if (document.readyState === "loading") {
   renderPlayerRecordsFilterBar();
   renderPlayerStatsSection();
 }
+// =========================================================
+// TEST MATCH CAREER ROWS FOR SAMPLE_PLAYERS (0 API HITS)
+// =========================================================
+
+const SAMPLE_TEST_PROFILES = {
+  "Virat Kohli": {
+    mat: 123,
+    runs: "9,230",
+    hs: "254*",
+    avg: "46.85",
+    sr: "55.57"
+  },
+  "Rohit Sharma": {
+    mat: 67,
+    runs: "4,301",
+    hs: "212",
+    avg: "40.57",
+    sr: "57.05"
+  },
+  "Jasprit Bumrah": {
+    mat: 45,
+    runs: "205 Wkts",
+    hs: "6/45",
+    avg: "19.40",
+    sr: "3.05 Econ"
+  },
+  "Rashid Khan": {
+    mat: 5,
+    runs: "34 Wkts",
+    hs: "7/49",
+    avg: "22.35",
+    sr: "3.94 Econ"
+  },
+  "Abhishek Sharma": {
+    mat: 0,
+    runs: "—",
+    hs: "—",
+    avg: "—",
+    sr: "—"
+  },
+  "Nitish Kumar Reddy": {
+    mat: 5,
+    runs: "298",
+    hs: "114",
+    avg: "37.25",
+    sr: "60.44"
+  },
+  "Bhuvneshwar Kumar": {
+    mat: 21,
+    runs: "63 Wkts",
+    hs: "6/82",
+    avg: "26.09",
+    sr: "2.92 Econ"
+  },
+  "Suryakumar Yadav": {
+    mat: 1,
+    runs: "8",
+    hs: "8",
+    avg: "8.00",
+    sr: "40.00"
+  },
+  "Hardik Pandya": {
+    mat: 11,
+    runs: "532",
+    hs: "108",
+    avg: "31.29",
+    sr: "73.88"
+  },
+  "Heinrich Klaasen": {
+    mat: 4,
+    runs: "104",
+    hs: "35",
+    avg: "13.00",
+    sr: "52.26"
+  }
+};
+
+const SAMPLE_TEST_BOWLING = {
+  "Jasprit Bumrah": { mat: 45, wkts: 205, bbi: "6/45", avg: "19.40", econ: "3.05" },
+  "Rashid Khan": { mat: 5, wkts: 34, bbi: "7/49", avg: "22.35", econ: "3.94" },
+  "Bhuvneshwar Kumar": { mat: 21, wkts: 63, bbi: "6/82", avg: "26.09", econ: "2.92" },
+  "Hardik Pandya": { mat: 11, wkts: 17, bbi: "5/28", avg: "31.05", econ: "3.64" },
+  "Nitish Kumar Reddy": { mat: 5, wkts: 5, bbi: "2/26", avg: "38.20", econ: "4.15" }
+};
+
+SAMPLE_PLAYERS.forEach((p) => {
+  if (!p.test && SAMPLE_TEST_PROFILES[p.name]) {
+    p.test = SAMPLE_TEST_PROFILES[p.name];
+  }
+});
+
+if (typeof SAMPLE_BOWLING_PROFILES !== "undefined") {
+  Object.entries(SAMPLE_TEST_BOWLING).forEach(([name, stats]) => {
+    if (SAMPLE_BOWLING_PROFILES[name] && !SAMPLE_BOWLING_PROFILES[name].test) {
+      SAMPLE_BOWLING_PROFILES[name].test = stats;
+    }
+  });
+}
+
+const _testOrigRenderSamplePlayer = renderSamplePlayer;
+renderSamplePlayer = function (name) {
+  _testOrigRenderSamplePlayer(name);
+  const player = SAMPLE_PLAYERS.find((p) => p.name === name) || SAMPLE_PLAYERS[0];
+  const box = document.getElementById("player-profile-box");
+  if (!box || !player?.test) return;
+
+  const tbody = box.querySelector("table.data-table tbody");
+  if (tbody && !tbody.querySelector("[data-fmt='test']")) {
+    const tr = document.createElement("tr");
+    tr.setAttribute("data-fmt", "test");
+    tr.innerHTML = `
+      <td><strong>TEST</strong></td>
+      <td>${escapeHtml(player.test.mat)}</td>
+      <td><strong>${escapeHtml(player.test.runs)}</strong></td>
+      <td>${escapeHtml(player.test.hs)}</td>
+      <td>${escapeHtml(player.test.avg)}</td>
+      <td>${escapeHtml(player.test.sr)}</td>
+    `;
+    tbody.insertBefore(tr, tbody.firstChild);
+  }
+
+  const bowlBody = box.querySelector(".bowling-breakdown-wrap table.data-table tbody");
+  const testBowl = SAMPLE_TEST_BOWLING[player.name];
+  if (bowlBody && testBowl && !bowlBody.querySelector("[data-bfmt='test']")) {
+    const btr = document.createElement("tr");
+    btr.setAttribute("data-bfmt", "test");
+    btr.innerHTML = `
+      <td><strong>TEST</strong></td>
+      <td>${escapeHtml(testBowl.mat)}</td>
+      <td><strong>${escapeHtml(testBowl.wkts)}</strong></td>
+      <td>${escapeHtml(testBowl.bbi)}</td>
+      <td>${escapeHtml(testBowl.avg)}</td>
+      <td>${escapeHtml(testBowl.econ)}</td>
+    `;
+    bowlBody.insertBefore(btr, bowlBody.firstChild);
+  }
+};
+
+if (typeof getBestFormatSummary === "function") {
+  const _testOrigBestFormat = getBestFormatSummary;
+  getBestFormatSummary = function (player, metric) {
+    const base = _testOrigBestFormat(player, metric);
+    const t = player?.test;
+    if (!t) return base;
+
+    let score = -1;
+    let label = "";
+    if (metric === "SR") {
+      score = parseNumericStat(t.sr);
+      label = `${t.sr} (TEST)`;
+    } else if (metric === "WKTS") {
+      const hasWkts = String(t.runs || "").toLowerCase().includes("wkts");
+      score = hasWkts ? parseNumericStat(t.runs) : -1;
+      label = hasWkts ? `${t.runs} • Best ${t.hs} (TEST)` : "—";
+    } else {
+      const isBat = !String(t.runs || "").toLowerCase().includes("wkts");
+      score = isBat ? parseNumericStat(t.runs) : -1;
+      label = isBat ? `${t.runs} • HS ${t.hs} (TEST)` : `${t.runs} (TEST)`;
+    }
+
+    return score > base.score ? { fmt: "TEST", label, score } : base;
+  };
+}
+
+if (document.getElementById("player-profile-box")) {
+  renderSamplePlayer(selectedPlayerName);
+  if (typeof renderPlayerRecordsLeaderboard === "function") {
+    renderPlayerRecordsLeaderboard(SAMPLE_PLAYERS);
+  }
+}// =========================================================
+// FORMAT FILTER BUTTONS (ALL / TEST / ODI / T20I / IPL) IN PLAYER STATS
+// =========================================================
+
+let activePlayerFormatFilter = "ALL";
+
+function setPlayerFormatFilter(fmtKey) {
+  activePlayerFormatFilter = String(fmtKey || "ALL").toUpperCase();
+  renderPlayerStatsSection();
+}
+
+function playerHasFormatData(player, fmtKey) {
+  if (!fmtKey || fmtKey === "ALL") return true;
+  const key = fmtKey.toLowerCase();
+  const block = player?.[key];
+  if (!block) return false;
+  return Number(block.mat || 0) > 0 && String(block.runs || "—") !== "—";
+}
+
+const _fmtOrigGetBestFormat = typeof getBestFormatSummary === "function" ? getBestFormatSummary : null;
+if (_fmtOrigGetBestFormat) {
+  getBestFormatSummary = function (player, metric) {
+    if (activePlayerFormatFilter === "ALL") {
+      return _fmtOrigGetBestFormat(player, metric);
+    }
+
+    const fmtKey = activePlayerFormatFilter.toLowerCase();
+    const f = player?.[fmtKey];
+    if (!f || Number(f.mat || 0) <= 0 || String(f.runs || "—") === "—") {
+      return { fmt: activePlayerFormatFilter, label: "—", score: -1 };
+    }
+
+    let score = -1;
+    let label = "";
+    if (metric === "SR") {
+      score = parseNumericStat(f.sr);
+      label = `${f.sr} (${activePlayerFormatFilter})`;
+    } else if (metric === "WKTS") {
+      const hasWkts = String(f.runs || "").toLowerCase().includes("wkts");
+      score = hasWkts ? parseNumericStat(f.runs) : -1;
+      label = hasWkts ? `${f.runs} • Best ${f.hs} (${activePlayerFormatFilter})` : "—";
+    } else {
+      const isBat = !String(f.runs || "").toLowerCase().includes("wkts");
+      score = isBat ? parseNumericStat(f.runs) : -1;
+      label = isBat ? `${f.runs} • HS ${f.hs} (${activePlayerFormatFilter})` : `${f.runs} (${activePlayerFormatFilter})`;
+    }
+
+    return { fmt: activePlayerFormatFilter, label, score };
+  };
+}
+
+const _fmtOrigRenderRecordsBar = typeof renderPlayerRecordsFilterBar === "function" ? renderPlayerRecordsFilterBar : null;
+if (_fmtOrigRenderRecordsBar) {
+  renderPlayerRecordsFilterBar = function () {
+    _fmtOrigRenderRecordsBar();
+    const bar = document.getElementById("player-records-filter-bar");
+    if (!bar) return;
+
+    bar.querySelectorAll("[data-pfmt]").forEach((el) => el.remove());
+
+    const formats = [
+      { key: "ALL", label: "All Formats" },
+      { key: "TEST", label: "TEST" },
+      { key: "ODI", label: "ODI" },
+      { key: "T20I", label: "T20I" },
+      { key: "IPL", label: "IPL" }
+    ];
+
+    formats.forEach((f) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-pfmt", f.key);
+      btn.className = `filter-btn ${activePlayerFormatFilter === f.key ? "active" : ""}`;
+      btn.textContent = f.label;
+      btn.onclick = () => setPlayerFormatFilter(f.key);
+      bar.appendChild(btn);
+    });
+  };
+}
+
+const _fmtOrigRenderPlayersSection = typeof renderPlayerStatsSection === "function" ? renderPlayerStatsSection : null;
+if (_fmtOrigRenderPlayersSection) {
+  renderPlayerStatsSection = function () {
+    _fmtOrigRenderPlayersSection();
+
+    const pool = typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [];
+    const scopedPool = pool.filter((p) => {
+      const teamOk =
+        typeof activePlayerTeamFilter === "undefined" ||
+        activePlayerTeamFilter === "ALL" ||
+        p.country === activePlayerTeamFilter;
+
+      const roleText = String(p.role || "").toLowerCase();
+      const roleOk =
+        typeof activePlayerRoleFilter === "undefined" ||
+        activePlayerRoleFilter === "ALL" ||
+        (activePlayerRoleFilter === "ALLROUND" && roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BOWL" && roleText.includes("bowler") && !roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BAT" &&
+          (roleText.includes("batter") || roleText.includes("keeper")) &&
+          !roleText.includes("all-rounder"));
+
+      const fmtOk = playerHasFormatData(p, activePlayerFormatFilter);
+      const searchOk =
+        !searchTerm || `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+
+      return teamOk && roleOk && fmtOk && searchOk;
+    });
+
+    const quickBox = document.getElementById("quick-players");
+    const listToShow = scopedPool.length > 0 ? scopedPool : pool;
+
+    if (!listToShow.some((p) => p.name === selectedPlayerName) && listToShow[0]) {
+      selectedPlayerName = listToShow[0].name;
+      if (MAINTENANCE_MODE || !searchTerm) {
+        renderSamplePlayer(selectedPlayerName);
+      }
+    }
+
+    if (quickBox) {
+      quickBox.innerHTML = listToShow
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+            onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (typeof renderPlayerRecordsLeaderboard === "function") {
+      renderPlayerRecordsLeaderboard(listToShow);
+    }
+  };
+}
+
+if (document.getElementById("quick-players")) {
+  renderPlayerStatsSection();
+}
