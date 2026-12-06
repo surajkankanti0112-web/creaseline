@@ -5462,3 +5462,185 @@ if (document.readyState === "loading") {
   ensureManhattanChartOption();
   renderManhattanChartInProgressBox();
 }
+// =========================================================
+// UNIVERSAL PLAYER STATS: DYNAMIC FALLBACK + QUICK-ADD FORM
+// =========================================================
+
+const CUSTOM_PLAYER_STATS_KEY = "creaseline_custom_player_stats";
+
+function loadCustomPlayerStatsMap() {
+  try {
+    const raw = localStorage.getItem(CUSTOM_PLAYER_STATS_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return parsed && typeof parsed === "object" ? parsed : {};
+  } catch {
+    return {};
+  }
+}
+
+function saveCustomPlayerStatsMap(map) {
+  try {
+    localStorage.setItem(CUSTOM_PLAYER_STATS_KEY, JSON.stringify(map));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getMergedPlayerStatsEntry(playerName) {
+  const cleanName = String(playerName || "").trim();
+  if (!cleanName) return null;
+
+  const customMap = loadCustomPlayerStatsMap();
+  const customKey = Object.keys(customMap).find(
+    (k) => k.toLowerCase() === cleanName.toLowerCase()
+  );
+  if (customKey) {
+    return customMap[customKey];
+  }
+
+  if (typeof COMPLETE_PLAYER_STATS_DB !== "undefined") {
+    const builtInKey = Object.keys(COMPLETE_PLAYER_STATS_DB).find(
+      (k) => k.toLowerCase() === cleanName.toLowerCase()
+    );
+    if (builtInKey) {
+      return COMPLETE_PLAYER_STATS_DB[builtInKey];
+    }
+  }
+
+  return {
+    role: "Player Profile • Add or edit stats below",
+    rows: [
+      { fmt: "TEST", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" },
+      { fmt: "ODI", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" },
+      { fmt: "T20I", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" },
+      { fmt: "IPL", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" }
+    ]
+  };
+}
+
+function applyUniversalPlayerStats() {
+  const box = document.getElementById("player-profile-box");
+  if (!box) return;
+
+  const headingEl = box.querySelector("h2, h3, strong");
+  const playerName = String(headingEl?.textContent || selectedPlayerName || "").trim();
+  if (!playerName) return;
+
+  const entry = getMergedPlayerStatsEntry(playerName);
+  const tbody = box.querySelector("table.data-table tbody");
+  if (!entry || !tbody) return;
+
+  tbody.innerHTML = entry.rows
+    .map(
+      (r) => `
+      <tr>
+        <td><strong>${escapeHtml(r.fmt)}</strong></td>
+        <td>${escapeHtml(r.mat)}</td>
+        <td><strong>${escapeHtml(r.runs)}</strong></td>
+        <td>${escapeHtml(r.hs)}</td>
+        <td>${escapeHtml(r.avg)}</td>
+        <td>${escapeHtml(r.sr)}</td>
+      </tr>
+    `
+    )
+    .join("");
+}
+
+function savePlayerStatsFromForm(event) {
+  event.preventDefault();
+  const name = document.getElementById("quick-stat-name")?.value.trim();
+  const role = document.getElementById("quick-stat-role")?.value.trim() || "International / Domestic Player";
+  const fmt = document.getElementById("quick-stat-fmt")?.value || "T20I";
+  const mat = document.getElementById("quick-stat-mat")?.value.trim() || "—";
+  const runs = document.getElementById("quick-stat-runs")?.value.trim() || "—";
+  const hs = document.getElementById("quick-stat-hs")?.value.trim() || "—";
+  const avg = document.getElementById("quick-stat-avg")?.value.trim() || "—";
+  const sr = document.getElementById("quick-stat-sr")?.value.trim() || "—";
+  const statusEl = document.getElementById("quick-stat-status");
+
+  if (!name) return;
+
+  const map = loadCustomPlayerStatsMap();
+  const existingKey = Object.keys(map).find((k) => k.toLowerCase() === name.toLowerCase()) || name;
+  const current = map[existingKey] || {
+    role,
+    rows: [
+      { fmt: "TEST", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" },
+      { fmt: "ODI", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" },
+      { fmt: "T20I", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" },
+      { fmt: "IPL", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" }
+    ]
+  };
+
+  current.role = role;
+  const rowIdx = current.rows.findIndex((r) => r.fmt === fmt);
+  const newRow = { fmt, mat, runs, hs, avg, sr };
+  if (rowIdx >= 0) {
+    current.rows[rowIdx] = newRow;
+  } else {
+    current.rows.push(newRow);
+  }
+
+  map[existingKey] = current;
+  saveCustomPlayerStatsMap(map);
+
+  if (typeof selectedPlayerName !== "undefined") {
+    selectedPlayerName = existingKey;
+  }
+  applyUniversalPlayerStats();
+
+  if (statusEl) {
+    statusEl.textContent = `Saved ${fmt} stats for ${existingKey} in browser storage.`;
+  }
+}
+
+function renderQuickPlayerStatEditor() {
+  const playersView = document.getElementById("players-view");
+  if (!playersView || document.getElementById("quick-player-stat-editor")) return;
+
+  const card = document.createElement("div");
+  card.id = "quick-player-stat-editor";
+  card.className = "studio-card";
+  card.style.marginTop = "14px";
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">Add / Update Any Player's Stats</strong>
+      <span class="muted-text" style="font-size:11px;">Saved locally • 0 API Hits</span>
+    </div>
+    <form onsubmit="savePlayerStatsFromForm(event)" class="filter-row" style="margin-top:10px;">
+      <input id="quick-stat-name" type="text" class="compare-select" style="width:auto;min-width:150px;" placeholder="Player Name" required />
+      <input id="quick-stat-role" type="text" class="compare-select" style="width:auto;min-width:150px;" placeholder="Role / Team (e.g. IND • WK)" />
+      <select id="quick-stat-fmt" class="compare-select" style="width:auto;">
+        <option value="TEST">TEST</option>
+        <option value="ODI">ODI</option>
+        <option value="T20I" selected>T20I</option>
+        <option value="IPL">IPL</option>
+      </select>
+      <input id="quick-stat-mat" type="text" class="compare-select" style="width:84px;" placeholder="Mat" />
+      <input id="quick-stat-runs" type="text" class="compare-select" style="width:96px;" placeholder="Runs / Wkts" />
+      <input id="quick-stat-hs" type="text" class="compare-select" style="width:84px;" placeholder="HS / BBI" />
+      <input id="quick-stat-avg" type="text" class="compare-select" style="width:84px;" placeholder="Avg" />
+      <input id="quick-stat-sr" type="text" class="compare-select" style="width:84px;" placeholder="SR / Econ" />
+      <button type="submit" class="compare-swap-btn">Save Stats</button>
+    </form>
+    <div id="quick-stat-status" class="muted-text" style="margin-top:8px;">Search any player above—if stats are missing, add them here once and they persist across reloads.</div>
+  `;
+
+  playersView.appendChild(card);
+}
+
+const _univProfileTarget = document.getElementById("player-profile-box");
+if (_univProfileTarget) {
+  const _univObserver = new MutationObserver(() => {
+    applyUniversalPlayerStats();
+  });
+  _univObserver.observe(_univProfileTarget, { childList: true, subtree: true });
+  applyUniversalPlayerStats();
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderQuickPlayerStatEditor);
+} else {
+  renderQuickPlayerStatEditor();
+}
