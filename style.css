@@ -1325,3 +1325,86 @@ body {
     grid-template-columns: 1fr;
   }
 }
+/* =========================================================
+   ICC RANKINGS & TEAM HEAD-TO-HEAD CARD (0 API HITS)
+   ========================================================= */
+
+.icc-h2h-wrapper {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+  gap: 14px;
+  margin-top: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.icc-card,
+.h2h-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.h2h-selectors {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.h2h-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.h2h-stat-pill {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 8px;
+  text-align: center;
+}
+
+.h2h-stat-num {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--accent);
+}
+
+.h2h-stat-label {
+  font-size: 11px;
+  color: var(--muted);
+  margin-top: 2px;
+}
+
+.h2h-form-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.form-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: #0f172a;
+  border: 1px solid var(--border);
+}
+
+.form-badge.win-a {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.form-badge.win-b {
+  border-color: var(--accent-2);
+  color: var(--accent-2);
+}
