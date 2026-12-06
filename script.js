@@ -5035,3 +5035,341 @@ if (document.readyState === "loading") {
 } else {
   renderSuperOverSimulator();
 }
+// =========================================================
+// ICC TEST, ODI & T20I RANKINGS + TEAM HEAD-TO-HEAD (0 HITS)
+// =========================================================
+
+let activeIccFormat = "T20I";
+let activeIccCategory = "TEAMS";
+let selectedH2hMatchupKey = "IND_SL";
+
+const ICC_RANKINGS_DATA = {
+  TEST: {
+    TEAMS: [
+      { rank: 1, name: "Australia", rating: 126, points: "3,654" },
+      { rank: 2, name: "South Africa", rating: 115, points: "2,990" },
+      { rank: 3, name: "India", rating: 112, points: "3,472" },
+      { rank: 4, name: "England", rating: 108, points: "3,888" },
+      { rank: 5, name: "New Zealand", rating: 98, points: "2,646" },
+      { rank: 6, name: "Sri Lanka", rating: 89, points: "2,225" }
+    ],
+    BATTERS: [
+      { rank: 1, name: "Joe Root (ENG)", rating: 895, points: "Test Batter" },
+      { rank: 2, name: "Harry Brook (ENG)", rating: 854, points: "Test Batter" },
+      { rank: 3, name: "Kane Williamson (NZ)", rating: 842, points: "Test Batter" },
+      { rank: 4, name: "Yashasvi Jaiswal (IND)", rating: 825, points: "Test Batter" },
+      { rank: 5, name: "Travis Head (AUS)", rating: 798, points: "Test Batter" }
+    ],
+    BOWLERS: [
+      { rank: 1, name: "Jasprit Bumrah (IND)", rating: 904, points: "Test Bowler" },
+      { rank: 2, name: "Kagiso Rabada (SA)", rating: 862, points: "Test Bowler" },
+      { rank: 3, name: "Josh Hazlewood (AUS)", rating: 847, points: "Test Bowler" },
+      { rank: 4, name: "Pat Cummins (AUS)", rating: 836, points: "Test Bowler" },
+      { rank: 5, name: "Ravindra Jadeja (IND)", rating: 812, points: "Test Bowler" }
+    ]
+  },
+  ODI: {
+    TEAMS: [
+      { rank: 1, name: "India", rating: 122, points: "4,392" },
+      { rank: 2, name: "Australia", rating: 114, points: "3,762" },
+      { rank: 3, name: "South Africa", rating: 109, points: "3,379" },
+      { rank: 4, name: "New Zealand", rating: 105, points: "3,255" },
+      { rank: 5, name: "Sri Lanka", rating: 99, points: "3,168" },
+      { rank: 6, name: "England", rating: 95, points: "2,945" }
+    ],
+    BATTERS: [
+      { rank: 1, name: "Shubman Gill (IND)", rating: 816, points: "ODI Batter" },
+      { rank: 2, name: "Rohit Sharma (IND)", rating: 784, points: "ODI Batter" },
+      { rank: 3, name: "Virat Kohli (IND)", rating: 772, points: "ODI Batter" },
+      { rank: 4, name: "Heinrich Klaasen (SA)", rating: 758, points: "ODI Batter" },
+      { rank: 5, name: "Pathum Nissanka (SL)", rating: 741, points: "ODI Batter" }
+    ],
+    BOWLERS: [
+      { rank: 1, name: "Rashid Khan (AFG)", rating: 710, points: "ODI Bowler" },
+      { rank: 2, name: "Maheesh Theekshana (SL)", rating: 689, points: "ODI Bowler" },
+      { rank: 3, name: "Kuldeep Yadav (IND)", rating: 678, points: "ODI Bowler" },
+      { rank: 4, name: "Keshav Maharaj (SA)", rating: 668, points: "ODI Bowler" },
+      { rank: 5, name: "Jasprit Bumrah (IND)", rating: 660, points: "ODI Bowler" }
+    ]
+  },
+  T20I: {
+    TEAMS: [
+      { rank: 1, name: "India", rating: 268, points: "11,256" },
+      { rank: 2, name: "Australia", rating: 257, points: "9,509" },
+      { rank: 3, name: "England", rating: 254, points: "9,652" },
+      { rank: 4, name: "South Africa", rating: 250, points: "9,250" },
+      { rank: 5, name: "New Zealand", rating: 247, points: "9,139" },
+      { rank: 6, name: "Sri Lanka", rating: 236, points: "8,496" }
+    ],
+    BATTERS: [
+      { rank: 1, name: "Abhishek Sharma (IND)", rating: 848, points: "T20I Batter" },
+      { rank: 2, name: "Travis Head (AUS)", rating: 834, points: "T20I Batter" },
+      { rank: 3, name: "Phil Salt (ENG)", rating: 812, points: "T20I Batter" },
+      { rank: 4, name: "Tilak Varma (IND)", rating: 798, points: "T20I Batter" },
+      { rank: 5, name: "Suryakumar Yadav (IND)", rating: 785, points: "T20I Batter" }
+    ],
+    BOWLERS: [
+      { rank: 1, name: "Varun Chakaravarthy (IND)", rating: 732, points: "T20I Bowler" },
+      { rank: 2, name: "Rashid Khan (AFG)", rating: 718, points: "T20I Bowler" },
+      { rank: 3, name: "Arshdeep Singh (IND)", rating: 704, points: "T20I Bowler" },
+      { rank: 4, name: "Wanindu Hasaranga (SL)", rating: 695, points: "T20I Bowler" },
+      { rank: 5, name: "Adil Rashid (ENG)", rating: 688, points: "T20I Bowler" }
+    ]
+  }
+};
+
+const TEAM_H2H_ARCHIVE = {
+  IND_SL: {
+    label: "India vs Sri Lanka (White-Ball)",
+    teamA: "IND",
+    teamB: "SL",
+    played: 202,
+    winsA: 121,
+    winsB: 68,
+    noResult: 13,
+    highestA: "414/7 (ODI)",
+    highestB: "411/8 (ODI)",
+    recentForm: ["IND", "IND", "SL", "IND", "IND"],
+    note: "Previewing the Dec 13–27, 2026 3-ODI & 3-T20I tour across Visakhapatnam, Bengaluru, Ahmedabad, Rajkot, Cuttack & Pune."
+  },
+  IND_AUS: {
+    label: "India vs Australia (All Formats)",
+    teamA: "IND",
+    teamB: "AUS",
+    played: 298,
+    winsA: 112,
+    winsB: 145,
+    noResult: 41,
+    highestA: "705/7d (Test)",
+    highestB: "674 (Test)",
+    recentForm: ["IND", "AUS", "IND", "AUS", "IND"],
+    note: "Tight white-ball parity balanced by Australia's historical home Test record."
+  },
+  IND_SA: {
+    label: "India vs South Africa (White-Ball)",
+    teamA: "IND",
+    teamB: "SA",
+    played: 125,
+    winsA: 61,
+    winsB: 60,
+    noResult: 4,
+    highestA: "401/3 (ODI)",
+    highestB: "438/4 (ODI)",
+    recentForm: ["IND", "IND", "SA", "IND", "IND"],
+    note: "Razor-thin head-to-head margin highlighted by high-scoring T20I and ODI chases."
+  },
+  IND_ENG: {
+    label: "India vs England (All Formats)",
+    teamA: "IND",
+    teamB: "ENG",
+    played: 274,
+    winsA: 113,
+    winsB: 109,
+    noResult: 52,
+    highestA: "759/7d (Test)",
+    highestB: "652 (Test)",
+    recentForm: ["IND", "IND", "ENG", "IND", "IND"],
+    note: "India hold a strong home advantage across Tests and bilateral white-ball series."
+  },
+  SRH_RCB: {
+    label: "Sunrisers Hyderabad vs RCB (IPL)",
+    teamA: "SRH",
+    teamB: "RCB",
+    played: 26,
+    winsA: 14,
+    winsB: 11,
+    noResult: 1,
+    highestA: "287/3 (IPL)",
+    highestB: "262/7 (IPL)",
+    recentForm: ["RCB", "SRH", "SRH", "RCB", "SRH"],
+    note: "One of the IPL's highest-scoring rivalries, featuring SRH's all-time 287/3 total."
+  }
+};
+
+function setIccFormat(fmt) {
+  activeIccFormat = fmt;
+  renderIccAndH2hHub();
+}
+
+function setIccCategory(cat) {
+  activeIccCategory = cat;
+  renderIccAndH2hHub();
+}
+
+function setH2hMatchup(key) {
+  selectedH2hMatchupKey = key;
+  renderIccAndH2hHub();
+}
+
+function swapH2hSides() {
+  const item = TEAM_H2H_ARCHIVE[selectedH2hMatchupKey];
+  if (!item) return;
+  [item.teamA, item.teamB] = [item.teamB, item.teamA];
+  [item.winsA, item.winsB] = [item.winsB, item.winsA];
+  [item.highestA, item.highestB] = [item.highestB, item.highestA];
+  renderIccAndH2hHub();
+}
+
+function renderIccAndH2hHub() {
+  const standingsView = document.getElementById("standings-view");
+  if (!standingsView) return;
+
+  let wrapper = document.getElementById("icc-h2h-wrapper");
+  if (!wrapper) {
+    wrapper = document.createElement("div");
+    wrapper.id = "icc-h2h-wrapper";
+    wrapper.className = "icc-h2h-wrapper";
+    standingsView.appendChild(wrapper);
+  }
+
+  const formatData = ICC_RANKINGS_DATA[activeIccFormat] || ICC_RANKINGS_DATA.T20I;
+  const rows = formatData[activeIccCategory] || formatData.TEAMS;
+  const h2h = TEAM_H2H_ARCHIVE[selectedH2hMatchupKey] || TEAM_H2H_ARCHIVE.IND_SL;
+
+  wrapper.innerHTML = `
+    <div class="icc-card">
+      <div class="compare-header-row">
+        <strong style="font-size:14px;color:var(--accent);">ICC Rankings (${escapeHtml(activeIccFormat)})</strong>
+        <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+      </div>
+
+      <div class="filter-row" style="margin-top:10px;">
+        ${["TEST", "ODI", "T20I"]
+          .map(
+            (fmt) => `
+            <button
+              type="button"
+              class="filter-btn ${activeIccFormat === fmt ? "active" : ""}"
+              onclick="setIccFormat('${fmt}')"
+            >
+              ${fmt}
+            </button>
+          `
+          )
+          .join("")}
+        ${[
+          { key: "TEAMS", label: "Teams" },
+          { key: "BATTERS", label: "Batters" },
+          { key: "BOWLERS", label: "Bowlers" }
+        ]
+          .map(
+            (cat) => `
+            <button
+              type="button"
+              class="quick-pill ${activeIccCategory === cat.key ? "active" : ""}"
+              onclick="setIccCategory('${cat.key}')"
+            >
+              ${cat.label}
+            </button>
+          `
+          )
+          .join("")}
+      </div>
+
+      <div class="table-wrap" style="margin-top:10px;">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>${activeIccCategory === "TEAMS" ? "Team" : "Player"}</th>
+              <th>Rating</th>
+              <th>${activeIccCategory === "TEAMS" ? "Points" : "Role"}</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${rows
+              .map(
+                (r) => `
+                <tr>
+                  <td><strong>${r.rank}</strong></td>
+                  <td><strong>${escapeHtml(r.name)}</strong></td>
+                  <td>${escapeHtml(r.rating)}</td>
+                  <td class="muted-text">${escapeHtml(r.points)}</td>
+                </tr>
+              `
+              )
+              .join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="h2h-card">
+      <div class="compare-header-row">
+        <strong style="font-size:14px;color:var(--accent);">Team Head-to-Head Archive</strong>
+        <button type="button" class="compare-swap-btn" onclick="swapH2hSides()">Swap Sides</button>
+      </div>
+
+      <div class="h2h-selectors">
+        <select
+          class="compare-select"
+          aria-label="Select Head-to-Head Rivalry"
+          onchange="setH2hMatchup(this.value)"
+          style="grid-column: 1 / -1;"
+        >
+          ${Object.entries(TEAM_H2H_ARCHIVE)
+            .map(
+              ([key, val]) => `
+              <option value="${escapeHtml(key)}" ${selectedH2hMatchupKey === key ? "selected" : ""}>
+                ${escapeHtml(val.label)}
+              </option>
+            `
+            )
+            .join("")}
+        </select>
+      </div>
+
+      <div class="h2h-scoreboard">
+        <div class="h2h-stat-pill">
+          <div class="h2h-stat-num">${h2h.winsA}</div>
+          <div class="h2h-stat-label">${escapeHtml(h2h.teamA)} Wins</div>
+        </div>
+        <div class="h2h-stat-pill">
+          <div class="h2h-stat-num" style="color:var(--text);">${h2h.played}</div>
+          <div class="h2h-stat-label">Played (${h2h.noResult} NR/Draw)</div>
+        </div>
+        <div class="h2h-stat-pill">
+          <div class="h2h-stat-num" style="color:var(--accent-2);">${h2h.winsB}</div>
+          <div class="h2h-stat-label">${escapeHtml(h2h.teamB)} Wins</div>
+        </div>
+      </div>
+
+      <div class="ipl-stat-line" style="margin-top:12px;">
+        <span>Highest Total (${escapeHtml(h2h.teamA)})</span>
+        <strong>${escapeHtml(h2h.highestA)}</strong>
+      </div>
+      <div class="ipl-stat-line">
+        <span>Highest Total (${escapeHtml(h2h.teamB)})</span>
+        <strong>${escapeHtml(h2h.highestB)}</strong>
+      </div>
+
+      <div style="margin-top:10px;">
+        <div class="muted-text" style="font-size:11px;">Last 5 Results</div>
+        <div class="h2h-form-strip">
+          ${h2h.recentForm
+            .map((winner) => {
+              const cls = winner === h2h.teamA ? "win-a" : winner === h2h.teamB ? "win-b" : "";
+              return `<span class="form-badge ${cls}">${escapeHtml(winner)} W</span>`;
+            })
+            .join("")}
+        </div>
+      </div>
+
+      <div class="muted-text" style="margin-top:10px;">${escapeHtml(h2h.note)}</div>
+    </div>
+  `;
+}
+
+const _iccOrigRenderSecondary = typeof renderSecondarySections === "function" ? renderSecondarySections : null;
+if (_iccOrigRenderSecondary) {
+  renderSecondarySections = function () {
+    _iccOrigRenderSecondary();
+    renderIccAndH2hHub();
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderIccAndH2hHub);
+} else {
+  renderIccAndH2hHub();
+}
