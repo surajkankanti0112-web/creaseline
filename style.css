@@ -1477,3 +1477,72 @@ body {
   border-radius: 999px;
   background: linear-gradient(90deg, var(--accent), var(--accent-2));
 }
+/* =========================================================
+   OVER-BY-OVER MANHATTAN BAR CHART IN MATCH ANALYSIS (0 HITS)
+   ========================================================= */
+
+.manhattan-chart-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 100%;
+  min-width: 0;
+}
+
+.manhattan-bars-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(14px, 1fr));
+  align-items: end;
+  gap: 4px;
+  height: 132px;
+  padding: 10px 8px 6px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+
+.manhattan-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+  min-width: 0;
+}
+
+.manhattan-bar-pair {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  width: 100%;
+  height: 92px;
+}
+
+.manhattan-bar-a {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent);
+}
+
+.manhattan-bar-b {
+  flex: 1;
+  min-height: 3px;
+  border-radius: 3px 3px 0 0;
+  background: var(--accent-2);
+}
+
+.manhattan-over-label {
+  font-size: 10px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+
+.manhattan-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
