@@ -5098,3 +5098,106 @@ if (document.readyState === "loading") {
   ensureManhattanChartOption();
   renderManhattanChartInProgressBox();
 }
+async function renderPlayerProfileWithPicture(playerName) {
+  const box = document.getElementById("player-profile-box");
+  if (!box) return;
+
+  attachAvatarPathsToBulkPlayers();
+
+  const customMap = typeof loadCustomPlayerStatsMap === "function" ? loadCustomPlayerStatsMap() : {};
+  const baseRoster = typeof NOTABLE_PLAYERS_2026 !== "undefined" ? NOTABLE_PLAYERS_2026 : {};
+  const merged = { ...baseRoster, ...customMap };
+
+  const targetName = String(
+    playerName ||
+      (typeof selectedPlayerName !== "undefined" ? selectedPlayerName : "") ||
+      Object.keys(merged)[0] ||
+      "Abhishek Sharma"
+  ).trim();
+
+  const matchedKey =
+    Object.keys(merged).find((k) => k.toLowerCase() === targetName.toLowerCase()) || targetName;
+  const p = merged[matchedKey] || {
+    role: "Cricketer",
+    team: "International / Domestic",
+    avatar: toPlayerAvatarPath(matchedKey),
+    rows: [{ fmt: "T20I", mat: "—", runs: "—", hs: "—", avg: "—", sr: "—" }]
+  };
+
+  const initials = matchedKey
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part[0] || "")
+    .join("")
+    .toUpperCase();
+
+  const localSrc = p.avatar || toPlayerAvatarPath(matchedKey);
+
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;">
+      <img
+        id="crease-player-avatar-img"
+        src="${escapeHtml(localSrc)}"
+        alt="${escapeHtml(matchedKey)}"
+        width="60"
+        height="60"
+        style="width:60px;height:60px;border-radius:50%;object-fit:cover;border:2px solid var(--accent);flex-shrink:0;"
+        onerror="this.style.display='none';document.getElementById('crease-player-avatar-fallback').style.display='flex';"
+      />
+      <div
+        id="crease-player-avatar-fallback"
+        style="display:none;width:60px;height:60px;border-radius:50%;align-items:center;justify-content:center;background:var(--panel);border:2px solid var(--accent);font-weight:800;font-size:17px;color:var(--accent);flex-shrink:0;"
+      >
+        ${escapeHtml(initials)}
+      </div>
+      <div>
+        <h3 style="margin:0;">${escapeHtml(matchedKey)}</h3>
+        <div class="muted-text" style="margin-top:3px;">
+          ${escapeHtml(p.team || "")} ${p.role ? `• ${escapeHtml(p.role)}` : ""}
+        </div>
+      </div>
+    </div>
+    <p id="historical-player-wiki-bio" class="muted-text" style="margin:10px 0 0;line-height:1.45;"></p>
+    <div class="table-wrap" style="margin-top:12px;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Format</th><th>Mat</th><th>Runs / Wkts</th><th>HS / BBI</th><th>Avg</th><th>SR / Notes</th></tr>
+        </thead>
+        <tbody>
+          ${(p.rows || [])
+            .map(
+              (r) => `
+              <tr>
+                <td><strong>${escapeHtml(r.fmt)}</strong></td>
+                <td>${escapeHtml(r.mat)}</td>
+                <td><strong>${escapeHtml(r.runs)}</strong></td>
+                <td>${escapeHtml(r.hs)}</td>
+                <td>${escapeHtml(r.avg)}</td>
+                <td>${escapeHtml(r.sr)}</td>
+              </tr>
+            `
+            )
+            .join("")}
+        </tbody>
+      </table>
+    </div>
+  `;
+
+  if (typeof fetchHistoricalPlayerPhotoAndBio === "function") {
+    const wikiData = await fetchHistoricalPlayerPhotoAndBio(matchedKey);
+    const imgEl = document.getElementById("crease-player-avatar-img");
+    const fallbackEl = document.getElementById("crease-player-avatar-fallback");
+    const bioEl = document.getElementById("historical-player-wiki-bio");
+
+    if (wikiData?.photo && imgEl) {
+      imgEl.src = wikiData.photo;
+      imgEl.style.display = "block";
+      if (fallbackEl) fallbackEl.style.display = "none";
+    }
+    if (wikiData?.summary && bioEl) {
+      bioEl.textContent = wikiData.summary;
+    }
+  }
+}
+
+attachAvatarPathsToBulkPlayers();
