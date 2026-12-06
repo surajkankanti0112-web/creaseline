@@ -66,6 +66,37 @@
             </div>
           </div>
 
+          <div id="sim-widget-card" class="studio-card" style="margin-top:14px;">
+            <div class="compare-header-row">
+              <strong style="font-size:13px;color:var(--accent);">Chase Calculator &amp; Score Projection</strong>
+              <span class="muted-text" style="font-size:11px;">Interactive Sim • 0 API Hits</span>
+            </div>
+            <div class="filter-row" style="margin-top:10px;">
+              <label class="muted-text">Target <input id="sim-target" type="number" class="compare-select" style="width:92px;" value="185" oninput="recalcChaseSimulator()" /></label>
+              <label class="muted-text">Scored <input id="sim-scored" type="number" class="compare-select" style="width:92px;" value="112" oninput="recalcChaseSimulator()" /></label>
+              <label class="muted-text">Balls Left <input id="sim-balls-left" type="number" class="compare-select" style="width:92px;" value="42" oninput="recalcChaseSimulator()" /></label>
+              <label class="muted-text">Wkts Left <input id="sim-wkts-left" type="number" class="compare-select" style="width:82px;" value="7" oninput="recalcChaseSimulator()" /></label>
+            </div>
+            <div id="sim-chase-output" class="super-over-verdict" style="margin-top:10px;"></div>
+          </div>
+
+          <div id="ball-log-studio-card" class="studio-card" style="margin-top:14px;">
+            <div class="compare-header-row">
+              <strong style="font-size:13px;color:var(--accent);">Ball-by-Ball Over Builder</strong>
+              <button type="button" class="compare-swap-btn" onclick="clearBallLog()">Clear Over</button>
+            </div>
+            <div class="ball-pad-grid" style="margin-top:10px;">
+              <button type="button" class="ball-pad-btn" onclick="addBallLogEntry('0')">0</button>
+              <button type="button" class="ball-pad-btn" onclick="addBallLogEntry('1')">1</button>
+              <button type="button" class="ball-pad-btn" onclick="addBallLogEntry('2')">2</button>
+              <button type="button" class="ball-pad-btn boundary" onclick="addBallLogEntry('4')">4</button>
+              <button type="button" class="ball-pad-btn boundary" onclick="addBallLogEntry('6')">6</button>
+              <button type="button" class="ball-pad-btn wicket" onclick="addBallLogEntry('W')">W</button>
+            </div>
+            <div id="ball-log-pills" class="ball-pills-row" style="margin-top:10px;"></div>
+            <div id="ball-log-summary" class="muted-text" style="margin-top:8px;">0 balls • 0 runs • 0 wkts</div>
+          </div>
+
           <div id="match-notes-studio-card" class="studio-card" style="margin-top:14px;">
             <div class="compare-header-row">
               <strong style="font-size:13px;color:var(--accent);">Analyst Match Notes</strong>
@@ -109,7 +140,7 @@
             </div>
 
             <form id="custom-news-form" onsubmit="publishCustomNews(event)" class="filter-row" style="margin-top:10px;">
-              <input id="news-headline-input" type="text" class="compare-select" style="width:auto;min-width:200px;" placeholder="Headline (e.g. SMAT Final Preview)" required />
+              <input id="news-headline-input" type="text" class="compare-select" style="width:auto;min-width:200px;" placeholder="Headline (e.g. IPL 2027 Trade Watch)" required />
               <select id="news-category-select" class="compare-select" style="width:auto;">
                 <option value="SEASON WRAP">SEASON WRAP</option>
                 <option value="IPL 2027 AUCTION">IPL 2027 AUCTION</option>
