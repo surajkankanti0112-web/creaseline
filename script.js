@@ -2762,3 +2762,590 @@ renderSecondarySections = function () {
 
 renderWatchlistBar();
 renderIplTeamsAndNewsHub();
+// =========================================================
+// 11-PLAYER PLAYING XI & C / VC BUILDER (LOCALSTORAGE)
+// =========================================================
+
+const PLAYING_XI_STORAGE_KEY = "creaseline_playing_xi";
+const MAX_PLAYING_XI = 11;
+
+function loadPlayingXiState() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(PLAYING_XI_STORAGE_KEY) || "null");
+    if (raw && Array.isArray(raw.players)) {
+      return {
+        squadName: String(raw.squadName || "CreaseLine XI"),
+        players: raw.players.slice(0, MAX_PLAYING_XI),
+        captain: raw.captain || "",
+        viceCaptain: raw.viceCaptain || ""
+      };
+    }
+  } catch {
+    // Ignore storage parse errors
+  }
+
+  const starter = (typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [])
+    .slice(0, MAX_PLAYING_XI)
+    .map((p) => p.name);
+
+  return {
+    squadName: "CreaseLine XI",
+    players: starter,
+    captain: starter[0] || "",
+    viceCaptain: starter[1] || ""
+  };
+}
+
+let playingXiState = loadPlayingXiState();
+
+function savePlayingXiState() {
+  try {
+    localStorage.setItem(PLAYING_XI_STORAGE_KEY, JSON.stringify(playingXiState));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function addPlayerToPlayingXi(name) {
+  const clean = String(name || "").trim();
+  if (!clean) return;
+  if (playingXiState.players.includes(clean)) return;
+  if (playingXiState.players.length >= MAX_PLAYING_XI) return;
+
+  playingXiState.players.push(clean);
+  if (!playingXiState.captain) playingXiState.captain = clean;
+  else if (!playingXiState.viceCaptain && playingXiState.captain !== clean) {
+    playingXiState.viceCaptain = clean;
+  }
+
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function removePlayerFromPlayingXi(name) {
+  playingXiState.players = playingXiState.players.filter((p) => p !== name);
+  if (playingXiState.captain === name) {
+    playingXiState.captain = playingXiState.players[0] || "";
+  }
+  if (playingXiState.viceCaptain === name || playingXiState.viceCaptain === playingXiState.captain) {
+    playingXiState.viceCaptain =
+      playingXiState.players.find((p) => p !== playingXiState.captain) || "";
+  }
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function setXiCaptain(name) {
+  playingXiState.captain = name;
+  if (playingXiState.viceCaptain === name) {
+    playingXiState.viceCaptain =
+      playingXiState.players.find((p) => p !== name) || "";
+  }
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function setXiViceCaptain(name) {
+  if (playingXiState.captain === name) return;
+  playingXiState.viceCaptain = playingXiState.viceCaptain === name ? "" : name;
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function clearPlayingXi() {
+  playingXiState.players = [];
+  playingXiState.captain = "";
+  playingXiState.viceCaptain = "";
+  savePlayingXiState();
+  renderPlayingXiBuilder();
+}
+
+function addCustomXiFromInput() {
+  const input = document.getElementById("xi-custom-name-input");
+  if (!input) return;
+  addPlayerToPlayingXi(input.value);
+  input.value = "";
+}
+
+async function copyPlayingXiToClipboard() {
+  const btn = document.getElementById("xi-copy-btn");
+  const lines = [
+    `${playingXiState.squadName} (${playingXiState.players.length}/${MAX_PLAYING_XI})`,
+    ...playingXiState.players.map((p, idx) => {
+      const tag =
+        p === playingXiState.captain
+          ? " (C - 2x)"
+          : p === playingXiState.viceCaptain
+          ? " (VC - 1.5x)"
+          : "";
+      return `${idx + 1}. ${p}${tag}`;
+    })
+  ];
+
+  try {
+    await navigator.clipboard.writeText(lines.join("\n"));
+    if (btn) {
+      btn.textContent = "Copied XI!";
+      setTimeout(() => {
+        btn.textContent = "Copy XI";
+      }, 1800);
+    }
+  } catch {
+    if (btn) btn.textContent = "Copy Failed";
+  }
+}
+
+function renderPlayingXiBuilder() {
+  const playersView = document.getElementById("players-view");
+  if (!playersView) return;
+
+  let card = document.getElementById("xi-builder-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "xi-builder-card";
+    card.className = "xi-builder-card";
+    playersView.appendChild(card);
+  }
+
+  const rosterNames = (typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : []).map((p) => p.name);
+  const availablePills = rosterNames
+    .filter((n) => !playingXiState.players.includes(n))
+    .map(
+      (n) => `
+      <button
+        type="button"
+        class="quick-pill"
+        ${playingXiState.players.length >= MAX_PLAYING_XI ? "disabled" : ""}
+        onclick="addPlayerToPlayingXi('${escapeHtml(n)}')"
+      >
+        + ${escapeHtml(n)}
+      </button>
+    `
+    )
+    .join("");
+
+  const rowsHtml = playingXiState.players.length
+    ? playingXiState.players
+        .map((playerName, idx) => {
+          const isC = playingXiState.captain === playerName;
+          const isVc = playingXiState.viceCaptain === playerName;
+          return `
+            <div class="xi-slot-row">
+              <div class="xi-slot-left">
+                <span class="xi-slot-num">#${idx + 1}</span>
+                <strong>${escapeHtml(playerName)}</strong>
+                ${isC ? `<span class="live-tag">C (2x)</span>` : ""}
+                ${isVc ? `<span class="live-tag" style="color:var(--accent-2);border-color:rgba(245,158,11,0.4);background:rgba(245,158,11,0.14);">VC (1.5x)</span>` : ""}
+              </div>
+              <div class="xi-slot-actions">
+                <button
+                  type="button"
+                  class="xi-role-btn ${isC ? "is-c" : ""}"
+                  onclick="setXiCaptain('${escapeHtml(playerName)}')"
+                >
+                  C
+                </button>
+                <button
+                  type="button"
+                  class="xi-role-btn ${isVc ? "is-vc" : ""}"
+                  onclick="setXiViceCaptain('${escapeHtml(playerName)}')"
+                >
+                  VC
+                </button>
+                <button
+                  type="button"
+                  class="xi-role-btn"
+                  onclick="removePlayerFromPlayingXi('${escapeHtml(playerName)}')"
+                >
+                  Remove
+                </button>
+              </div>
+            </div>
+          `;
+        })
+        .join("")
+    : `<div class="muted-text">No players selected yet. Add up to 11 players from the roster or type a name above.</div>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <div>
+        <strong style="font-size:14px;color:var(--accent);">Playing XI &amp; Captain / Vice-Captain Selector</strong>
+        <div class="muted-text">
+          Selected: <strong>${playingXiState.players.length} / ${MAX_PLAYING_XI}</strong> •
+          C: <strong>${escapeHtml(playingXiState.captain || "None")}</strong> •
+          VC: <strong>${escapeHtml(playingXiState.viceCaptain || "None")}</strong>
+        </div>
+      </div>
+      <div class="compare-header-actions">
+        <button id="xi-copy-btn" type="button" class="compare-swap-btn" onclick="copyPlayingXiToClipboard()">Copy XI</button>
+        <button type="button" class="compare-swap-btn" onclick="clearPlayingXi()">Clear XI</button>
+      </div>
+    </div>
+
+    <div class="xi-add-row">
+      <input
+        id="xi-custom-name-input"
+        class="notes-input"
+        type="text"
+        placeholder="Add any custom player name (up to 11)..."
+        onkeydown="if(event.key==='Enter'){event.preventDefault();addCustomXiFromInput();}"
+      />
+      <button
+        type="button"
+        class="match-pill active"
+        ${playingXiState.players.length >= MAX_PLAYING_XI ? "disabled" : ""}
+        onclick="addCustomXiFromInput()"
+      >
+        Add Player
+      </button>
+    </div>
+
+    ${availablePills ? `<div class="xi-roster-pool">${availablePills}</div>` : ""}
+
+    <div class="xi-list">${rowsHtml}</div>
+  `;
+}
+
+const _xiOrigRenderSecondary = typeof renderSecondarySections === "function" ? renderSecondarySections : null;
+if (_xiOrigRenderSecondary) {
+  renderSecondarySections = function () {
+    _xiOrigRenderSecondary();
+    renderPlayingXiBuilder();
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderPlayingXiBuilder);
+} else {
+  renderPlayingXiBuilder();
+}// =========================================================
+// TEAM / COUNTRY FILTER BAR IN PLAYER STATS (0 API HITS)
+// =========================================================
+
+let activePlayerTeamFilter = "ALL";
+
+function setPlayerTeamFilter(teamName) {
+  activePlayerTeamFilter = teamName || "ALL";
+  renderPlayerTeamFilterBar();
+  renderPlayerStatsSection();
+}
+
+function renderPlayerTeamFilterBar() {
+  const quickBox = document.getElementById("quick-players");
+  if (!quickBox) return;
+
+  let bar = document.getElementById("player-team-filter-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "player-team-filter-bar";
+    bar.className = "filter-row";
+    quickBox.parentNode.insertBefore(bar, quickBox);
+  }
+
+  const countries = [
+    "ALL",
+    ...new Set((typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : []).map((p) => p.country).filter(Boolean))
+  ];
+
+  bar.innerHTML = countries
+    .map(
+      (country) => `
+      <button
+        type="button"
+        class="filter-btn ${activePlayerTeamFilter === country ? "active" : ""}"
+        onclick="setPlayerTeamFilter('${escapeHtml(country)}')"
+      >
+        ${country === "ALL" ? "All Teams" : escapeHtml(country)}
+      </button>
+    `
+    )
+    .join("");
+}
+
+const _teamFilterOrigRenderPlayers = typeof renderPlayerStatsSection === "function" ? renderPlayerStatsSection : null;
+if (_teamFilterOrigRenderPlayers) {
+  renderPlayerStatsSection = function () {
+    renderPlayerTeamFilterBar();
+
+    const quickBox = document.getElementById("quick-players");
+    const pool = typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [];
+
+    const filteredPlayers = pool.filter((p) => {
+      const teamOk = activePlayerTeamFilter === "ALL" || p.country === activePlayerTeamFilter;
+      const searchOk = !searchTerm || `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+      return teamOk && searchOk;
+    });
+
+    const pillsSource = filteredPlayers.length > 0 ? filteredPlayers : pool;
+    if (!pillsSource.some((p) => p.name === selectedPlayerName) && pillsSource[0]) {
+      selectedPlayerName = pillsSource[0].name;
+    }
+
+    if (quickBox) {
+      quickBox.innerHTML = pillsSource
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+            onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (MAINTENANCE_MODE || !searchTerm) {
+      renderSamplePlayer(selectedPlayerName);
+    }
+    if (typeof renderPlayerHeadToHead === "function") {
+      renderPlayerHeadToHead();
+    }
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    renderPlayerTeamFilterBar();
+    renderPlayerStatsSection();
+  });
+} else {
+  renderPlayerTeamFilterBar();
+  renderPlayerStatsSection();
+}// =========================================================
+// PLAYER RECORDS & BETTER STATS FILTERS IN PLAYER STATS (0 HITS)
+// =========================================================
+
+let activePlayerRoleFilter = "ALL";
+let activeRecordMetric = "ALL";
+
+function parseNumericStat(val) {
+  const match = String(val ?? "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : 0;
+}
+
+function getBestFormatSummary(player, metric) {
+  const formats = ["odi", "t20i", "ipl"];
+  let best = { fmt: "T20I", label: "—", score: -1 };
+
+  formats.forEach((fmt) => {
+    const f = player?.[fmt];
+    if (!f) return;
+
+    let candidateScore = -1;
+    let label = "";
+
+    if (metric === "SR") {
+      candidateScore = parseNumericStat(f.sr);
+      label = `${f.sr} (${fmt.toUpperCase()})`;
+    } else if (metric === "WKTS") {
+      const hasWkts = String(f.runs || "").toLowerCase().includes("wkts");
+      candidateScore = hasWkts ? parseNumericStat(f.runs) : -1;
+      label = hasWkts ? `${f.runs} • Best ${f.hs} (${fmt.toUpperCase()})` : "—";
+    } else {
+      const isBatterTotal = !String(f.runs || "").toLowerCase().includes("wkts");
+      candidateScore = isBatterTotal ? parseNumericStat(f.runs) : -1;
+      label = isBatterTotal ? `${f.runs} • HS ${f.hs} (${fmt.toUpperCase()})` : `${f.runs} (${fmt.toUpperCase()})`;
+    }
+
+    if (candidateScore > best.score) {
+      best = { fmt: fmt.toUpperCase(), label, score: candidateScore };
+    }
+  });
+
+  return best;
+}
+
+function setPlayerRoleFilter(roleKey) {
+  activePlayerRoleFilter = roleKey || "ALL";
+  renderPlayerStatsSection();
+}
+
+function setRecordMetricFilter(metricKey) {
+  activeRecordMetric = metricKey || "ALL";
+  renderPlayerStatsSection();
+}
+
+function renderPlayerRecordsLeaderboard(pool) {
+  const profileBox = document.getElementById("player-profile-box");
+  if (!profileBox) return;
+
+  let card = document.getElementById("player-records-leaderboard-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "player-records-leaderboard-card";
+    card.className = "p2p-card";
+    profileBox.insertAdjacentElement("afterend", card);
+  }
+
+  const metric = activeRecordMetric === "ALL" ? "RUNS" : activeRecordMetric;
+  const ranked = [...pool]
+    .map((p) => ({ player: p, best: getBestFormatSummary(p, metric) }))
+    .filter((item) => item.best.score >= 0)
+    .sort((a, b) => b.best.score - a.best.score);
+
+  const headingText =
+    metric === "SR"
+      ? "Top Strike Rates Across Formats"
+      : metric === "WKTS"
+      ? "Top Wicket-Takers Across Formats"
+      : "Top Run Totals & Highest Scores";
+
+  const rowsHtml = ranked.length
+    ? ranked
+        .map(
+          (item, idx) => `
+          <tr style="cursor:pointer;" onclick="handleQuickPlayerClick('${escapeHtml(item.player.name)}')">
+            <td>#${idx + 1}</td>
+            <td><strong>${escapeHtml(item.player.name)}</strong> <span class="muted-text">(${escapeHtml(item.player.country)})</span></td>
+            <td>${escapeHtml(item.player.role)}</td>
+            <td><strong style="color:var(--accent);">${escapeHtml(item.best.label)}</strong></td>
+          </tr>
+        `
+        )
+        .join("")
+    : `<tr><td colspan="4" class="muted-text">No matching records for the current filter.</td></tr>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">${escapeHtml(headingText)}</strong>
+      <span class="muted-text" style="font-size:11px;">Click row to inspect profile • 0 API Hits</span>
+    </div>
+    <div class="table-wrap" style="margin-top:10px;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Rank</th><th>Player</th><th>Role</th><th>Best Record</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderPlayerRecordsFilterBar() {
+  const quickBox = document.getElementById("quick-players");
+  if (!quickBox) return;
+
+  let bar = document.getElementById("player-records-filter-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "player-records-filter-bar";
+    bar.className = "filter-row";
+    quickBox.parentNode.insertBefore(bar, quickBox);
+  }
+
+  const roles = [
+    { key: "ALL", label: "All Roles" },
+    { key: "BAT", label: "Batters" },
+    { key: "BOWL", label: "Bowlers" },
+    { key: "ALLROUND", label: "All-Rounders" }
+  ];
+
+  const metrics = [
+    { key: "ALL", label: "All Records" },
+    { key: "RUNS", label: "Most Runs / HS" },
+    { key: "WKTS", label: "Most Wickets" },
+    { key: "SR", label: "Best Strike Rate" }
+  ];
+
+  bar.innerHTML = `
+    ${roles
+      .map(
+        (r) => `
+        <button
+          type="button"
+          class="filter-btn ${activePlayerRoleFilter === r.key ? "active" : ""}"
+          onclick="setPlayerRoleFilter('${r.key}')"
+        >
+          ${escapeHtml(r.label)}
+        </button>
+      `
+      )
+      .join("")}
+    ${metrics
+      .map(
+        (m) => `
+        <button
+          type="button"
+          class="quick-pill ${activeRecordMetric === m.key ? "active" : ""}"
+          onclick="setRecordMetricFilter('${m.key}')"
+        >
+          ${escapeHtml(m.label)}
+        </button>
+      `
+      )
+      .join("")}
+  `;
+}
+
+const _recordsOrigRenderPlayers = typeof renderPlayerStatsSection === "function" ? renderPlayerStatsSection : null;
+if (_recordsOrigRenderPlayers) {
+  renderPlayerStatsSection = function () {
+    renderPlayerRecordsFilterBar();
+
+    const quickBox = document.getElementById("quick-players");
+    const pool = typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [];
+
+    const filteredPlayers = pool.filter((p) => {
+      const teamOk =
+        typeof activePlayerTeamFilter === "undefined" ||
+        activePlayerTeamFilter === "ALL" ||
+        p.country === activePlayerTeamFilter;
+
+      const roleText = String(p.role || "").toLowerCase();
+      const roleOk =
+        activePlayerRoleFilter === "ALL" ||
+        (activePlayerRoleFilter === "ALLROUND" && roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BOWL" && roleText.includes("bowler") && !roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BAT" &&
+          (roleText.includes("batter") || roleText.includes("keeper")) &&
+          !roleText.includes("all-rounder"));
+
+      const searchOk =
+        !searchTerm || `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+
+      return teamOk && roleOk && searchOk;
+    });
+
+    const pillsSource = filteredPlayers.length > 0 ? filteredPlayers : pool;
+    if (!pillsSource.some((p) => p.name === selectedPlayerName) && pillsSource[0]) {
+      selectedPlayerName = pillsSource[0].name;
+    }
+
+    if (quickBox) {
+      quickBox.innerHTML = pillsSource
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+            onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (MAINTENANCE_MODE || !searchTerm) {
+      renderSamplePlayer(selectedPlayerName);
+    }
+    if (typeof renderPlayerHeadToHead === "function") {
+      renderPlayerHeadToHead();
+    }
+    renderPlayerRecordsLeaderboard(filteredPlayers.length > 0 ? filteredPlayers : pool);
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    renderPlayerRecordsFilterBar();
+    renderPlayerStatsSection();
+  });
+} else {
+  renderPlayerRecordsFilterBar();
+  renderPlayerStatsSection();
+}
