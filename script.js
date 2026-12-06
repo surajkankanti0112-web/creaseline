@@ -2661,3 +2661,104 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   });
 });
+// =========================================================
+// ALL 10 IPL TEAMS & LATEST IPL NEWS FEED (0 API HITS)
+// =========================================================
+
+const IPL_FRANCHISES = [
+  { code: "SRH", name: "Sunrisers Hyderabad", group: "Group B", home: "Hyderabad" },
+  { code: "RCB", name: "Royal Challengers Bengaluru", group: "Group A", home: "Bengaluru" },
+  { code: "GT", name: "Gujarat Titans", group: "Group B", home: "Ahmedabad" },
+  { code: "RR", name: "Rajasthan Royals", group: "Group A", home: "Jaipur" },
+  { code: "PBKS", name: "Punjab Kings", group: "Group A", home: "New Chandigarh" },
+  { code: "DC", name: "Delhi Capitals", group: "Group B", home: "Delhi" },
+  { code: "KKR", name: "Kolkata Knight Riders", group: "Group A", home: "Kolkata" },
+  { code: "CSK", name: "Chennai Super Kings", group: "Group A", home: "Chennai" },
+  { code: "MI", name: "Mumbai Indians", group: "Group B", home: "Mumbai" },
+  { code: "LSG", name: "Lucknow Super Giants", group: "Group B", home: "Lucknow" }
+];
+
+const LATEST_IPL_NEWS = [
+  {
+    date: "05 Dec, 2026",
+    tag: "TRADE WATCH",
+    headline: "Gurnoor Singh Brar set for Punjab Kings; Suryansh Shedge linked with Gujarat Titans",
+    summary: "PBKS look to add tall pace depth while GT target middle-order finishing after releasing Shahrukh Khan and Rahul Tewatia."
+  },
+  {
+    date: "04 Dec, 2026",
+    tag: "IPL 2027 AUCTION",
+    headline: "282 players shortlisted on final IPL 2027 auction pool",
+    summary: "Includes 76 capped and 206 uncapped players following November retentions and high-profile franchise trades."
+  },
+  {
+    date: "2026 SEASON",
+    tag: "SEASON WRAP",
+    headline: "Royal Challengers Bengaluru clinched IPL 2026 title over Gujarat Titans",
+    summary: "RCB lifted their second IPL trophy in Ahmedabad after a 74-match campaign."
+  }
+];
+
+IPL_FRANCHISES.forEach((t) => {
+  if (!DEFAULT_WATCHLIST_TEAMS.includes(t.code)) {
+    DEFAULT_WATCHLIST_TEAMS.push(t.code);
+  }
+});
+
+function renderIplTeamsAndNewsHub() {
+  const anchor = document.getElementById("nrr-sim-card") || document.getElementById("matches-grid");
+  if (!anchor) return;
+
+  let hub = document.getElementById("ipl-teams-news-hub");
+  if (!hub) {
+    hub = document.createElement("div");
+    hub.id = "ipl-teams-news-hub";
+    hub.className = "ipl-hub-card";
+    anchor.insertAdjacentElement("afterend", hub);
+  }
+
+  const teamCardsHtml = IPL_FRANCHISES.map((team) => {
+    const isPinned = pinnedTeams.includes(team.code);
+    return `
+      <div class="ipl-team-tile" onclick="togglePinTeam('${escapeHtml(team.code)}'); renderIplTeamsAndNewsHub();">
+        <div class="ipl-team-top">
+          <span>${escapeHtml(team.code)}</span>
+          <span style="color:${isPinned ? "#fde68a" : "var(--muted)"};">${isPinned ? "★ Pinned" : "☆ Pin"}</span>
+        </div>
+        <div style="font-size:12px;font-weight:700;">${escapeHtml(team.name)}</div>
+        <div class="muted-text">${escapeHtml(team.group)} • ${escapeHtml(team.home)}</div>
+      </div>
+    `;
+  }).join("");
+
+  const newsHtml = LATEST_IPL_NEWS.map(
+    (item) => `
+      <div class="ipl-news-item">
+        <div class="ipl-news-meta">${escapeHtml(item.tag)} • ${escapeHtml(item.date)}</div>
+        <div style="font-weight:700;margin-bottom:3px;">${escapeHtml(item.headline)}</div>
+        <div class="muted-text">${escapeHtml(item.summary)}</div>
+      </div>
+    `
+  ).join("");
+
+  hub.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">IPL Franchises (10 Teams)</strong>
+      <span class="muted-text" style="font-size:11px;">Click any team to pin/unpin Watchlist • 0 API Hits</span>
+    </div>
+    <div class="ipl-teams-grid">${teamCardsHtml}</div>
+    <div style="margin-top:16px;">
+      <strong style="font-size:13px;color:var(--accent);">Latest IPL News</strong>
+      <div class="ipl-news-list">${newsHtml}</div>
+    </div>
+  `;
+}
+
+const _iplOrigRenderSecondary = renderSecondarySections;
+renderSecondarySections = function () {
+  _iplOrigRenderSecondary();
+  renderIplTeamsAndNewsHub();
+};
+
+renderWatchlistBar();
+renderIplTeamsAndNewsHub();
