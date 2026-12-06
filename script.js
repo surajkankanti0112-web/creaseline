@@ -1,5 +1,5 @@
 // =========================================================
-// CREASELINE. — COMPLETE STATIC BROADCAST SCRIPT (0 API HITS)
+// CREASELINE. — COMPLETE SCRIPT WITH ALL FEATURES + SIMULATORS
 // =========================================================
 
 function escapeHtml(val) {
@@ -30,10 +30,6 @@ const SAMPLE_MATCHES = [
       { name: "Shaik Rasheed (AND)", r: 51, b: 33, f4: 6, s6: 1, sr: "154.55" },
       { name: "Nitish Kumar Reddy (AND)", r: 39, b: 22, f4: 2, s6: 3, sr: "177.27" }
     ],
-    bowlers: [
-      { name: "Nitish Kumar Reddy (AND)", o: 4, m: 0, r: 31, w: 2, eco: "7.75" },
-      { name: "Krunal Pandya (BAR)", o: 4, m: 0, r: 27, w: 1, eco: "6.75" }
-    ],
     oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
     teamAWorm: [8, 19, 28, 41, 52, 64, 71, 80, 89, 98, 108, 117, 129, 141, 152, 161, 170, 178, 185, 194],
     teamBWorm: [10, 21, 30, 39, 50, 61, 69, 77, 86, 95, 104, 115, 126, 138, 149, 159, 168, 176, 184, 190],
@@ -61,10 +57,6 @@ const SAMPLE_MATCHES = [
       { name: "Rohit Sharma", r: 52, b: 41, f4: 7, s6: 2, sr: "126.83" },
       { name: "KL Rahul", r: 45, b: 39, f4: 4, s6: 1, sr: "115.38" }
     ],
-    bowlers: [
-      { name: "Jasprit Bumrah", o: 10, m: 1, r: 42, w: 3, eco: "4.20" },
-      { name: "Kuldeep Yadav", o: 10, m: 0, r: 49, w: 2, eco: "4.90" }
-    ],
     oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
     teamAWorm: [6, 14, 23, 32, 40, 48, 56, 65, 73, 81, 89, 98, 106, 114, 123, 132, 141, 150, 160, 171],
     teamBWorm: [5, 11, 18, 26, 33, 41, 49, 56, 64, 72, 79, 87, 95, 103, 112, 120, 128, 137, 145, 154],
@@ -91,10 +83,6 @@ const SAMPLE_MATCHES = [
       { name: "Shreyas Iyer", r: 38, b: 25, f4: 3, s6: 2, sr: "152.00" },
       { name: "Vaibhav Sooryavanshi", r: 29, b: 18, f4: 3, s6: 2, sr: "161.11" }
     ],
-    bowlers: [
-      { name: "Varun Chakaravarthy", o: 4, m: 0, r: 24, w: 2, eco: "6.00" },
-      { name: "Arshdeep Singh", o: 4, m: 0, r: 29, w: 2, eco: "7.25" }
-    ],
     oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
     teamAWorm: [11, 24, 38, 52, 65, 78, 88, 99, 111, 123, 134, 146, 158, 171, 184, 196, 208, 220, 232, 244],
     teamBWorm: [8, 18, 29, 39, 50, 61, 72, 83, 94, 105, 116, 128, 139, 150, 162, 173, 185, 196, 207, 218],
@@ -111,21 +99,24 @@ const UPCOMING_DEC_FIXTURES = [
     date: "06 Dec, 2026 • 4:30 PM IST",
     league: "Syed Mushtaq Ali Trophy Final",
     teams: "Baroda vs Andhra",
-    venue: "VCA Stadium, Jamtha, Nagpur"
+    venue: "VCA Stadium, Jamtha, Nagpur",
+    defaultTarget: 185
   },
   {
     id: "ind-sl-1st-odi-2026-12-13",
     date: "13 Dec, 2026",
     league: "IND vs SL 1st ODI",
     teams: "India vs Sri Lanka",
-    venue: "ACA-VDCA Cricket Stadium, Visakhapatnam"
+    venue: "ACA-VDCA Cricket Stadium, Visakhapatnam",
+    defaultTarget: 310
   },
   {
     id: "ind-sl-1st-t20i-2026-12-22",
     date: "22 Dec, 2026",
     league: "IND vs SL 1st T20I",
     teams: "India vs Sri Lanka",
-    venue: "Niranjan Shah Stadium, Rajkot"
+    venue: "Niranjan Shah Stadium, Rajkot",
+    defaultTarget: 196
   }
 ];
 
@@ -318,8 +309,6 @@ const TEAM_H2H_ARCHIVE = {
     winsA: 121,
     winsB: 68,
     noResult: 13,
-    highestA: "414/7 (ODI)",
-    highestB: "411/8 (ODI)",
     recentForm: ["IND", "IND", "SL", "IND", "IND"],
     note: "Dec 2026 white-ball tour: 3 ODIs (Dec 13–19) and 3 T20Is (Dec 22–27)."
   },
@@ -331,8 +320,6 @@ const TEAM_H2H_ARCHIVE = {
     winsA: 7,
     winsB: 5,
     noResult: 0,
-    highestA: "212/4",
-    highestB: "205/6",
     recentForm: ["AND", "BAR", "AND", "BAR", "AND"],
     note: "SMAT 2026–27 Final at VCA Stadium, Jamtha, Nagpur on Dec 6, 2026."
   }
@@ -345,6 +332,14 @@ let selectedPlayerName = "Abhishek Sharma";
 let activeIccFormat = "T20I";
 let activeIccCategory = "TEAMS";
 let selectedH2hMatchupKey = "IND_SL";
+let ballLogEntries = [];
+
+let superOverState = {
+  innings: 1,
+  target: null,
+  teamA: { runs: 0, wkts: 0, balls: [] },
+  teamB: { runs: 0, wkts: 0, balls: [] }
+};
 
 function getActiveMatch() {
   return SAMPLE_MATCHES.find((m) => m.id === selectedMatchId) || SAMPLE_MATCHES[0];
@@ -454,6 +449,138 @@ function renderProgressChart(matchObj) {
   box.innerHTML = mode === "manhattan" ? renderManhattanChart(matchObj) : renderRunWormSvg(matchObj);
 }
 
+function recalcChaseSimulator() {
+  const target = Math.max(1, Number(document.getElementById("sim-target")?.value || 185));
+  const scored = Math.max(0, Number(document.getElementById("sim-scored")?.value || 0));
+  const ballsLeft = Math.max(1, Number(document.getElementById("sim-balls-left")?.value || 1));
+  const wktsLeft = Math.max(0, Math.min(10, Number(document.getElementById("sim-wkts-left")?.value || 0)));
+  const out = document.getElementById("sim-chase-output");
+  if (!out) return;
+
+  const needed = Math.max(0, target - scored);
+  const rrr = ((needed / ballsLeft) * 6).toFixed(2);
+  out.textContent =
+    needed === 0
+      ? `Target chased! (${scored}/${10 - wktsLeft} with ${ballsLeft} balls left)`
+      : `Need ${needed} runs from ${ballsLeft} balls • RRR: ${rrr} • ${wktsLeft} wkts in hand`;
+}
+
+function addBallLogEntry(code) {
+  ballLogEntries.push(code);
+  renderBallLog();
+}
+
+function clearBallLog() {
+  ballLogEntries = [];
+  renderBallLog();
+}
+
+function renderBallLog() {
+  const pills = document.getElementById("ball-log-pills");
+  const summary = document.getElementById("ball-log-summary");
+  if (!pills || !summary) return;
+
+  pills.innerHTML = ballLogEntries
+    .map((b) => `<span class="ball-pill ${b === "4" ? "ball-4" : b === "6" ? "ball-6" : b === "W" ? "ball-w" : ""}">${escapeHtml(b)}</span>`)
+    .join("");
+
+  let runs = 0;
+  let wkts = 0;
+  ballLogEntries.forEach((b) => {
+    if (b === "W") wkts++;
+    else runs += Number(b) || 0;
+  });
+  summary.textContent = `${ballLogEntries.length} balls • ${runs} runs • ${wkts} wkts`;
+}
+
+function resetSuperOverSimulator() {
+  superOverState = {
+    innings: 1,
+    target: null,
+    teamA: { runs: 0, wkts: 0, balls: [] },
+    teamB: { runs: 0, wkts: 0, balls: [] }
+  };
+  renderSuperOverSimulator();
+}
+
+function recordSuperOverBall(outcome) {
+  const side = superOverState.innings === 1 ? superOverState.teamA : superOverState.teamB;
+  if (side.balls.length >= 6 || side.wkts >= 2) {
+    if (superOverState.innings === 1) {
+      superOverState.innings = 2;
+      superOverState.target = superOverState.teamA.runs + 1;
+    }
+    renderSuperOverSimulator();
+    return;
+  }
+
+  side.balls.push(outcome);
+  if (outcome === "W") side.wkts++;
+  else side.runs += Number(outcome) || 0;
+
+  if (superOverState.innings === 1 && (side.balls.length >= 6 || side.wkts >= 2)) {
+    superOverState.innings = 2;
+    superOverState.target = superOverState.teamA.runs + 1;
+  }
+
+  renderSuperOverSimulator();
+}
+
+function autoSimSuperOver() {
+  const pool = ["0", "1", "1", "2", "4", "6", "W"];
+  for (let i = 0; i < 12; i++) {
+    recordSuperOverBall(pool[Math.floor(Math.random() * pool.length)]);
+  }
+}
+
+function renderSuperOverSimulator() {
+  const anchor = document.getElementById("ball-log-studio-card");
+  if (!anchor) return;
+
+  let card = document.getElementById("super-over-sim-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "super-over-sim-card";
+    card.className = "super-over-card";
+    anchor.insertAdjacentElement("afterend", card);
+  }
+
+  const m = getActiveMatch();
+  const a = superOverState.teamA;
+  const b = superOverState.teamB;
+  const verdict =
+    superOverState.innings === 1
+      ? `${m.teamA.code} batting (${a.balls.length}/6 balls • Max 2 wkts)`
+      : `${m.teamB.code} chasing ${superOverState.target ?? a.runs + 1}: ${b.runs}/${b.wkts} (${b.balls.length}/6 balls)`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">6-Ball Super Over Tie-Breaker</strong>
+      <div class="compare-header-actions">
+        <button type="button" class="compare-swap-btn" onclick="autoSimSuperOver()">Auto-Sim</button>
+        <button type="button" class="compare-swap-btn" onclick="resetSuperOverSimulator()">Reset</button>
+      </div>
+    </div>
+    <div class="super-over-scoreboard">
+      <div class="super-over-team-box ${superOverState.innings === 1 ? "active-bat" : ""}">
+        <div class="compare-header-row"><strong>${escapeHtml(m.teamA.code)}</strong><strong>${a.runs}/${a.wkts} (${a.balls.length}/6)</strong></div>
+      </div>
+      <div class="super-over-team-box ${superOverState.innings === 2 ? "active-bat" : ""}">
+        <div class="compare-header-row"><strong>${escapeHtml(m.teamB.code)}</strong><strong>${b.runs}/${b.wkts} (${b.balls.length}/6)</strong></div>
+      </div>
+    </div>
+    <div class="ball-pad-grid" style="margin-top:10px;">
+      <button type="button" class="ball-pad-btn" onclick="recordSuperOverBall('0')">0</button>
+      <button type="button" class="ball-pad-btn" onclick="recordSuperOverBall('1')">1</button>
+      <button type="button" class="ball-pad-btn" onclick="recordSuperOverBall('2')">2</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="recordSuperOverBall('4')">4</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="recordSuperOverBall('6')">6</button>
+      <button type="button" class="ball-pad-btn wicket" onclick="recordSuperOverBall('W')">W</button>
+    </div>
+    <div class="super-over-verdict">${escapeHtml(verdict)}</div>
+  `;
+}
+
 function renderBroadcastMatch() {
   renderMatchSelectorBar();
   const m = getActiveMatch();
@@ -473,6 +600,9 @@ function renderBroadcastMatch() {
   }
 
   renderProgressChart(m);
+  recalcChaseSimulator();
+  renderBallLog();
+  renderSuperOverSimulator();
 
   const ballsBox = document.getElementById("recent-balls-box");
   if (ballsBox) {
@@ -492,23 +622,10 @@ function renderBroadcastMatch() {
   if (scorecardBox) {
     scorecardBox.innerHTML = `
       <table class="data-table">
-        <thead>
-          <tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr>
-        </thead>
+        <thead><tr><th>Batter</th><th>R</th><th>B</th><th>4s</th><th>6s</th><th>SR</th></tr></thead>
         <tbody>
           ${(m.batters || [])
-            .map(
-              (b) => `
-              <tr>
-                <td><strong>${escapeHtml(b.name)}</strong></td>
-                <td>${b.r}</td>
-                <td>${b.b}</td>
-                <td>${b.f4}</td>
-                <td>${b.s6}</td>
-                <td>${escapeHtml(b.sr)}</td>
-              </tr>
-            `
-            )
+            .map((b) => `<tr><td><strong>${escapeHtml(b.name)}</strong></td><td>${b.r}</td><td>${b.b}</td><td>${b.f4}</td><td>${b.s6}</td><td>${escapeHtml(b.sr)}</td></tr>`)
             .join("")}
         </tbody>
       </table>
@@ -553,22 +670,10 @@ function renderVenuePitchCard(matchObj) {
       <span class="muted-text">${escapeHtml(profile.name)}</span>
     </div>
     <div class="venue-pitch-grid">
-      <div class="venue-metric-box">
-        <div class="venue-metric-label">Pitch Character</div>
-        <div class="venue-metric-value">${escapeHtml(profile.pitchType)}</div>
-      </div>
-      <div class="venue-metric-box">
-        <div class="venue-metric-label">Avg 1st Innings (${isT20 ? "T20" : "ODI"})</div>
-        <div class="venue-metric-value">${escapeHtml(isT20 ? profile.avgT20 : profile.avgOdi)}</div>
-      </div>
-      <div class="venue-metric-box">
-        <div class="venue-metric-label">Pace vs. Spin Split</div>
-        <div class="venue-metric-value">${escapeHtml(profile.paceSpinSplit)}</div>
-      </div>
-      <div class="venue-metric-box">
-        <div class="venue-metric-label">Toss Note</div>
-        <div class="venue-metric-value">${escapeHtml(profile.tossTendency)}</div>
-      </div>
+      <div class="venue-metric-box"><div class="venue-metric-label">Pitch Character</div><div class="venue-metric-value">${escapeHtml(profile.pitchType)}</div></div>
+      <div class="venue-metric-box"><div class="venue-metric-label">Avg 1st Innings (${isT20 ? "T20" : "ODI"})</div><div class="venue-metric-value">${escapeHtml(isT20 ? profile.avgT20 : profile.avgOdi)}</div></div>
+      <div class="venue-metric-box"><div class="venue-metric-label">Pace vs. Spin Split</div><div class="venue-metric-value">${escapeHtml(profile.paceSpinSplit)}</div></div>
+      <div class="venue-metric-box"><div class="venue-metric-label">Toss Note</div><div class="venue-metric-value">${escapeHtml(profile.tossTendency)}</div></div>
     </div>
   `;
 }
@@ -617,10 +722,7 @@ function renderFallOfWicketsAndPartnerships(matchObj) {
           const pct = Math.max(10, Math.min(100, Math.round((s.runs / maxRuns) * 100)));
           return `
             <div class="partnership-item">
-              <div class="partnership-meta">
-                <strong>${escapeHtml(s.label)}</strong>
-                <span><strong>${s.runs}</strong> (${s.balls}b)</span>
-              </div>
+              <div class="partnership-meta"><strong>${escapeHtml(s.label)}</strong><span><strong>${s.runs}</strong> (${s.balls}b)</span></div>
               <div class="partnership-track"><div class="partnership-fill" style="width:${pct}%;"></div></div>
             </div>
           `;
