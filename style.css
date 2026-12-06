@@ -1469,3 +1469,72 @@ body {
   border-color: var(--accent-2);
   color: var(--accent-2);
 }
+/* =========================================================
+   FALL OF WICKETS & PARTNERSHIP BAR BREAKDOWN (0 API HITS)
+   ========================================================= */
+
+.fow-partnerships-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.fow-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.fow-chip {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 11px;
+  color: var(--text);
+}
+
+.fow-chip strong {
+  color: var(--accent-2);
+}
+
+.partnership-bars-list {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.partnership-item {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 11px;
+}
+
+.partnership-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12px;
+  margin-bottom: 5px;
+}
+
+.partnership-track {
+  width: 100%;
+  height: 8px;
+  background: rgba(15, 23, 42, 0.75);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.partnership-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
