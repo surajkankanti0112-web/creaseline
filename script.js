@@ -5616,3 +5616,37 @@ if (document.readyState === "loading") {
   ensureManhattanChartOption();
   renderManhattanChartInProgressBox();
 }
+// =========================================================
+// REMOVE GAUTAM GAMBHIR REFERENCES FROM NEWS UI (0 HITS)
+// =========================================================
+
+function scrubGautamGambhirFromNewsUi() {
+  document.querySelectorAll("option").forEach((opt) => {
+    if (/gautam\s+gambhir/i.test(opt.value) || /gautam\s+gambhir/i.test(opt.textContent || "")) {
+      opt.remove();
+    }
+  });
+
+  document.querySelectorAll("button").forEach((btn) => {
+    if (/gautam\s+gambhir/i.test(btn.textContent || "")) {
+      btn.remove();
+    }
+  });
+
+  document.querySelectorAll("input[placeholder], textarea[placeholder]").forEach((el) => {
+    const ph = el.getAttribute("placeholder") || "";
+    if (/gautam\s+gambhir/i.test(ph)) {
+      const cleaned = ph
+        .replace(/GAUTAM GAMBHIR,\s*/gi, "")
+        .replace(/Gautam Gambhir on squad roles/gi, "Squad role updates")
+        .replace(/Gautam Gambhir/gi, "Team news");
+      el.setAttribute("placeholder", cleaned);
+    }
+  });
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", scrubGautamGambhirFromNewsUi);
+} else {
+  scrubGautamGambhirFromNewsUi();
+}
