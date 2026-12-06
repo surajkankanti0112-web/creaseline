@@ -4813,3 +4813,225 @@ if (document.readyState === "loading") {
 } else {
   renderCreaseLineBackupCard();
 }
+// =========================================================
+// 6-BALL SUPER OVER TIE-BREAKER SIMULATOR (0 API HITS)
+// =========================================================
+
+const SUPER_OVER_MAX_BALLS = 6;
+const SUPER_OVER_MAX_WKTS = 2;
+
+let superOverState = {
+  innings: 1, // 1 = Team A bats, 2 = Team B chases
+  target: null,
+  teamA: { runs: 0, wkts: 0, balls: [] },
+  teamB: { runs: 0, wkts: 0, balls: [] }
+};
+
+function isSuperOverInningsComplete(side) {
+  return side.balls.length >= SUPER_OVER_MAX_BALLS || side.wkts >= SUPER_OVER_MAX_WKTS;
+}
+
+function resetSuperOverSimulator() {
+  superOverState = {
+    innings: 1,
+    target: null,
+    teamA: { runs: 0, wkts: 0, balls: [] },
+    teamB: { runs: 0, wkts: 0, balls: [] }
+  };
+  renderSuperOverSimulator();
+}
+
+function getSuperOverVerdict(codeA, codeB) {
+  const a = superOverState.teamA;
+  const b = superOverState.teamB;
+  const aDone = isSuperOverInningsComplete(a);
+  const bDone = isSuperOverInningsComplete(b);
+
+  if (superOverState.innings === 1 && !aDone) {
+    return `${codeA} batting in Super Over (${a.balls.length}/${SUPER_OVER_MAX_BALLS} balls • Max ${SUPER_OVER_MAX_WKTS} wkts)`;
+  }
+
+  if (superOverState.innings === 1 && aDone) {
+    return `${codeA} finished on ${a.runs}/${a.wkts}. ${codeB} needs ${a.runs + 1} runs in 6 balls.`;
+  }
+
+  if (b.runs >= superOverState.target) {
+    return `${codeB} win the Super Over! Reached ${b.runs}/${b.wkts} chasing ${superOverState.target}.`;
+  }
+
+  if (bDone) {
+    if (b.runs > a.runs) {
+      return `${codeB} win the Super Over by ${SUPER_OVER_MAX_WKTS - b.wkts} wicket(s)!`;
+    }
+    if (a.runs > b.runs) {
+      return `${codeA} win the Super Over by ${a.runs - b.runs} run(s)!`;
+    }
+    return `Super Over tied on ${a.runs} runs each — check boundaries or play another Super Over!`;
+  }
+
+  const needed = Math.max(0, (superOverState.target || a.runs + 1) - b.runs);
+  const ballsLeft = Math.max(0, SUPER_OVER_MAX_BALLS - b.balls.length);
+  return `${codeB} need ${needed} runs from ${ballsLeft} ball(s) (${b.runs}/${b.wkts})`;
+}
+
+function recordSuperOverBall(outcome) {
+  const a = superOverState.teamA;
+  const b = superOverState.teamB;
+
+  if (superOverState.innings === 1) {
+    if (isSuperOverInningsComplete(a)) {
+      superOverState.innings = 2;
+      superOverState.target = a.runs + 1;
+      renderSuperOverSimulator();
+      return;
+    }
+
+    a.balls.push(outcome);
+    if (outcome === "W") {
+      a.wkts++;
+    } else {
+      a.runs += Number(outcome) || 0;
+    }
+
+    if (isSuperOverInningsComplete(a)) {
+      superOverState.innings = 2;
+      superOverState.target = a.runs + 1;
+    }
+  } else {
+    if (isSuperOverInningsComplete(b) || (superOverState.target !== null && b.runs >= superOverState.target)) {
+      renderSuperOverSimulator();
+      return;
+    }
+
+    b.balls.push(outcome);
+    if (outcome === "W") {
+      b.wkts++;
+    } else {
+      b.runs += Number(outcome) || 0;
+    }
+
+    if (isSuperOverInningsComplete(b) || (superOverState.target !== null && b.runs >= superOverState.target)) {
+      superOverState.innings = 2;
+    }
+  }
+
+  renderSuperOverSimulator();
+}
+
+function autoSimCurrentSuperOverInnings() {
+  const outcomes = ["0", "1", "1", "2", "4", "4", "6", "W"];
+  let safety = 0;
+
+  while (safety < 12) {
+    safety++;
+    const a = superOverState.teamA;
+    const b = superOverState.teamB;
+
+    if (superOverState.innings === 1) {
+      if (isSuperOverInningsComplete(a)) {
+        superOverState.innings = 2;
+        superOverState.target = a.runs + 1;
+        break;
+      }
+      const pick = outcomes[Math.floor(Math.random() * outcomes.length)];
+      recordSuperOverBall(pick);
+    } else {
+      if (isSuperOverInningsComplete(b) || (superOverState.target !== null && b.runs >= superOverState.target)) {
+        break;
+      }
+      const pick = outcomes[Math.floor(Math.random() * outcomes.length)];
+      recordSuperOverBall(pick);
+    }
+  }
+  renderSuperOverSimulator();
+}
+
+function renderSuperOverSimulator() {
+  const anchor = document.getElementById("ball-log-studio-card") || document.getElementById("sim-widget-card");
+  if (!anchor) return;
+
+  let card = document.getElementById("super-over-sim-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "super-over-sim-card";
+    card.className = "super-over-card";
+    anchor.insertAdjacentElement("afterend", card);
+  }
+
+  const m = typeof getActiveMatch === "function" ? getActiveMatch() : null;
+  const codeA = m?.teamA?.code || "TM A";
+  const codeB = m?.teamB?.code || "TM B";
+
+  const renderBalls = (balls) =>
+    balls.length
+      ? balls
+          .map((b) => {
+            const cls = b === "4" ? "ball-4" : b === "6" ? "ball-6" : b === "W" ? "ball-w" : "";
+            return `<span class="ball-pill ${cls}">${escapeHtml(b)}</span>`;
+          })
+          .join("")
+      : `<span class="muted-text">0 balls bowled</span>`;
+
+  const targetBanner =
+    superOverState.target !== null
+      ? `<span class="muted-text" style="font-size:11px;">Target: <strong style="color:var(--accent);">${superOverState.target}</strong></span>`
+      : `<span class="muted-text" style="font-size:11px;">6 Balls • Max 2 Wkts</span>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">6-Ball Super Over Tie-Breaker</strong>
+      <div class="compare-header-actions">
+        ${targetBanner}
+        <button type="button" class="compare-swap-btn" onclick="autoSimCurrentSuperOverInnings()">Auto-Sim Over</button>
+        <button type="button" class="compare-swap-btn" onclick="resetSuperOverSimulator()">Reset</button>
+      </div>
+    </div>
+
+    <div class="super-over-scoreboard">
+      <div class="super-over-team-box ${superOverState.innings === 1 ? "active-bat" : ""}">
+        <div class="compare-header-row">
+          <strong>${escapeHtml(codeA)} (1st Over)</strong>
+          <strong>${superOverState.teamA.runs}/${superOverState.teamA.wkts} (${superOverState.teamA.balls.length}/6)</strong>
+        </div>
+        <div class="ball-pills-row" style="margin-top:8px;margin-bottom:0;">
+          ${renderBalls(superOverState.teamA.balls)}
+        </div>
+      </div>
+
+      <div class="super-over-team-box ${superOverState.innings === 2 ? "active-bat" : ""}">
+        <div class="compare-header-row">
+          <strong>${escapeHtml(codeB)} (Chase)</strong>
+          <strong>${superOverState.teamB.runs}/${superOverState.teamB.wkts} (${superOverState.teamB.balls.length}/6)</strong>
+        </div>
+        <div class="ball-pills-row" style="margin-top:8px;margin-bottom:0;">
+          ${renderBalls(superOverState.teamB.balls)}
+        </div>
+      </div>
+    </div>
+
+    <div class="ball-pad-grid">
+      <button type="button" class="ball-pad-btn" onclick="recordSuperOverBall('0')">0</button>
+      <button type="button" class="ball-pad-btn" onclick="recordSuperOverBall('1')">1</button>
+      <button type="button" class="ball-pad-btn" onclick="recordSuperOverBall('2')">2</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="recordSuperOverBall('4')">4</button>
+      <button type="button" class="ball-pad-btn boundary" onclick="recordSuperOverBall('6')">6</button>
+      <button type="button" class="ball-pad-btn wicket" onclick="recordSuperOverBall('W')">W</button>
+    </div>
+
+    <div class="super-over-verdict">${escapeHtml(getSuperOverVerdict(codeA, codeB))}</div>
+  `;
+}
+
+const _superOverOrigRenderBroadcast = typeof renderBroadcastMatch === "function" ? renderBroadcastMatch : null;
+if (_superOverOrigRenderBroadcast) {
+  renderBroadcastMatch = function () {
+    _superOverOrigRenderBroadcast();
+    renderSuperOverSimulator();
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderSuperOverSimulator);
+} else {
+  renderSuperOverSimulator();
+}
