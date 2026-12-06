@@ -3,162 +3,221 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CreaseLine. — Live Cricket Broadcast &amp; Analytics</title>
-  <meta name="theme-color" content="#0b1118" />
+  <title>CreaseLine. — Broadcast Cricket Analytics</title>
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
+<body data-theme="dark">
   <div class="app-shell">
-    <aside class="sidebar" aria-label="Primary Navigation">
-      <div>
-        <div class="brand-box">
-          <span class="brand-name">CreaseLine.</span>
-          <span class="brand-tag">BROADCAST</span>
-        </div>
-
-        <nav class="nav-group">
-          <button type="button" class="side-link active" data-section="analysis-view">Match Analysis</button>
-          <button type="button" class="side-link" data-section="matches-view">Live Matches</button>
-          <button type="button" class="side-link" data-section="history-view">Match History</button>
-          <button type="button" class="side-link" data-section="ipl-view">IPL Hub</button>
-          <button type="button" class="side-link" data-section="players-view">Player Stats</button>
-          <button type="button" class="side-link" data-section="standings-view">Points Table</button>
-        </nav>
+    <aside class="sidebar">
+      <div class="brand-box">
+        <svg
+          class="brand-logo-svg"
+          width="28"
+          height="28"
+          viewBox="0 0 32 32"
+          fill="none"
+          xmlns="http://www.w3.org/2000/svg"
+          aria-hidden="true"
+        >
+          <circle cx="16" cy="16" r="13" fill="#0f172a" stroke="#38bdf8" stroke-width="2" />
+          <path d="M8.5 9.5C13 13 19 19 23.5 22.5" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" />
+          <path d="M10.5 7.5C15 11 21 17 25.5 20.5" stroke="#38bdf8" stroke-width="1.4" stroke-dasharray="2 2" stroke-linecap="round" />
+          <line x1="6" y1="26" x2="26" y2="26" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round" />
+        </svg>
+        <span class="brand-name">CreaseLine.</span>
+        <span class="brand-tag">BROADCAST</span>
       </div>
 
+      <nav class="nav-list" aria-label="Primary Navigation">
+        <button type="button" class="nav-btn active" data-section="analysis-view" onclick="switchSection('analysis-view')">Match Analysis</button>
+        <button type="button" class="nav-btn" data-section="live-view" onclick="switchSection('live-view')">Live Matches</button>
+        <button type="button" class="nav-btn" data-section="history-view" onclick="switchSection('history-view')">Match History</button>
+        <button type="button" class="nav-btn" data-section="ipl-view" onclick="switchSection('ipl-view')">IPL Hub</button>
+        <button type="button" class="nav-btn" data-section="players-view" onclick="switchSection('players-view')">Player Stats</button>
+        <button type="button" class="nav-btn" data-section="standings-view" onclick="switchSection('standings-view')">Points Table</button>
+      </nav>
+
       <div class="sidebar-footer">
-        <div id="feed-status" class="status-pill status-live">● Live API Enabled</div>
-        <button id="toggle-maint-btn" type="button" class="maint-btn">Enable Maintenance Mode</button>
+        <div class="muted-text">0 API Hits • Local Snapshot</div>
       </div>
     </aside>
 
-    <div class="main-area">
+    <div class="main-column">
       <header class="topbar">
-        <input
-          id="global-search"
-          class="search-input"
-          type="search"
-          placeholder="Search matches, teams, venues, players... (/)"
-          aria-label="Global search"
-        />
-
+        <div id="match-selector-bar" class="match-selector-bar"></div>
         <div class="topbar-meta">
-          <span id="match-date-label">05 Dec, 2026</span>
-          <span>•</span>
-          <span id="clock-display">--:--</span>
+          <span class="status-pill">0 API Hits Mode</span>
         </div>
       </header>
 
       <main class="content-wrap">
-        <!-- MATCH ANALYSIS VIEW -->
+        <!-- MATCH ANALYSIS -->
         <section id="analysis-view" class="view-section active">
-          <div id="match-selector-bar" class="match-selector-bar"></div>
+          <div id="broadcast-match-banner" class="panel-card"></div>
 
-          <div id="match-banner" class="match-banner">
-            <div>
-              <span class="live-tag">LIVE</span>
-              <h1>Loading fixture...</h1>
-              <div class="muted-text">Preparing broadcast feed</div>
-            </div>
-            <div class="muted-text"></div>
-          </div>
-
-          <div class="broadcast-grid">
-            <div>
-              <div id="score-summary-card" class="panel-card"></div>
-              <div id="live-mini-tables" class="panel-card"></div>
-              <div class="panel-card">
-                <div class="compare-header-row" style="margin-bottom:8px;">
-                  <strong style="font-size:13px;color:var(--accent);">Ball-by-Ball &amp; Commentary</strong>
-                </div>
-                <div id="commentary-feed"></div>
+          <div class="grid-2">
+            <div class="panel-card">
+              <div class="compare-header-row">
+                <strong style="font-size:13px;color:var(--accent);">Game Progress</strong>
+                <select id="chart-mode-select" class="compare-select" style="width:auto;" aria-label="Chart mode">
+                  <option value="worm">Run Worm</option>
+                  <option value="manhattan">Manhattan (Runs/Over)</option>
+                </select>
               </div>
+              <div id="game-progress-chart" class="chart-box" style="margin-top:10px;"></div>
             </div>
 
-            <div>
-              <div class="panel-card">
-                <div class="compare-header-row" style="margin-bottom:8px;">
-                  <strong style="font-size:13px;color:var(--accent);">Game Progress</strong>
-                  <select id="chart-mode-select" class="compare-select" style="width:auto;" aria-label="Chart mode">
-                    <option value="worm">Run Worm</option>
-                    <option value="runrate">Run Rate</option>
-                  </select>
-                </div>
-                <div id="game-progress-chart" class="chart-wrap"></div>
-              </div>
-
-              <div class="panel-card">
-                <div class="compare-header-row" style="margin-bottom:8px;">
-                  <strong style="font-size:13px;color:var(--accent);">Match Highlights</strong>
-                </div>
-                <div id="highlights-strip" class="highlights-strip"></div>
-              </div>
+            <div class="panel-card">
+              <strong style="font-size:13px;color:var(--accent);">Recent Balls &amp; Commentary</strong>
+              <div id="recent-balls-box" class="ball-pills-row" style="margin-top:10px;"></div>
+              <ul id="commentary-feed-box" class="commentary-list"></ul>
             </div>
           </div>
 
+          <div id="sim-widget-card" class="studio-card" style="margin-top:14px;">
+            <div class="compare-header-row">
+              <strong style="font-size:13px;color:var(--accent);">Chase Calculator &amp; Score Projection</strong>
+              <span class="muted-text" style="font-size:11px;">Interactive Sim • 0 API Hits</span>
+            </div>
+            <div class="filter-row" style="margin-top:10px;">
+              <label class="muted-text">Target <input id="sim-target" type="number" class="compare-select" style="width:92px;" value="185" oninput="recalcChaseSimulator()" /></label>
+              <label class="muted-text">Scored <input id="sim-scored" type="number" class="compare-select" style="width:92px;" value="112" oninput="recalcChaseSimulator()" /></label>
+              <label class="muted-text">Balls Left <input id="sim-balls-left" type="number" class="compare-select" style="width:92px;" value="42" oninput="recalcChaseSimulator()" /></label>
+              <label class="muted-text">Wkts Left <input id="sim-wkts-left" type="number" class="compare-select" style="width:82px;" value="7" oninput="recalcChaseSimulator()" /></label>
+            </div>
+            <div id="sim-chase-output" class="super-over-verdict" style="margin-top:10px;"></div>
+          </div>
+
+          <div id="ball-log-studio-card" class="studio-card" style="margin-top:14px;">
+            <div class="compare-header-row">
+              <strong style="font-size:13px;color:var(--accent);">Ball-by-Ball Over Builder</strong>
+              <button type="button" class="compare-swap-btn" onclick="clearBallLog()">Clear Over</button>
+            </div>
+            <div class="ball-pad-grid" style="margin-top:10px;">
+              <button type="button" class="ball-pad-btn" onclick="addBallLogEntry('0')">0</button>
+              <button type="button" class="ball-pad-btn" onclick="addBallLogEntry('1')">1</button>
+              <button type="button" class="ball-pad-btn" onclick="addBallLogEntry('2')">2</button>
+              <button type="button" class="ball-pad-btn boundary" onclick="addBallLogEntry('4')">4</button>
+              <button type="button" class="ball-pad-btn boundary" onclick="addBallLogEntry('6')">6</button>
+              <button type="button" class="ball-pad-btn wicket" onclick="addBallLogEntry('W')">W</button>
+            </div>
+            <div id="ball-log-pills" class="ball-pills-row" style="margin-top:10px;"></div>
+            <div id="ball-log-summary" class="muted-text" style="margin-top:8px;">0 balls • 0 runs • 0 wkts</div>
+          </div>
+
+          <div id="match-notes-studio-card" class="studio-card" style="margin-top:14px;">
+            <div class="compare-header-row">
+              <strong style="font-size:13px;color:var(--accent);">Analyst Match Notes</strong>
+              <span class="muted-text" style="font-size:11px;">Saved locally</span>
+            </div>
+            <div class="notes-row" style="margin-top:10px;">
+              <input id="match-note-input" type="text" class="compare-select" placeholder="Add tactical note for this match..." />
+              <button type="button" class="compare-swap-btn" onclick="addMatchNote()">Save Note</button>
+            </div>
+            <ul id="match-notes-list" class="notes-list"></ul>
+          </div>
+
+          <div class="panel-card" style="margin-top:14px;">
+            <strong style="font-size:13px;color:var(--accent);">Scorecard &amp; Key Performers</strong>
+            <div id="full-scorecard-box" class="table-wrap" style="margin-top:10px;"></div>
+          </div>
+        </section>
+
+        <!-- LIVE MATCHES -->
+        <section id="live-view" class="view-section">
           <div class="panel-card">
-            <div class="compare-header-row" style="margin-bottom:10px;">
-              <strong style="font-size:14px;color:var(--accent);">Full Scorecard</strong>
-              <button id="toggle-full-sc-btn" type="button" class="action-btn">Expand / Collapse</button>
-            </div>
-            <div id="full-scorecard-box"></div>
+            <strong style="font-size:14px;color:var(--accent);">Featured &amp; Upcoming Fixtures</strong>
+            <div id="live-matches-grid" class="cards-grid" style="margin-top:12px;"></div>
           </div>
         </section>
 
-        <!-- LIVE MATCHES VIEW -->
-        <section id="matches-view" class="view-section">
-          <div class="filter-row">
-            <button type="button" class="filter-btn active" data-filter="ALL">All</button>
-            <button type="button" class="filter-btn" data-filter="LIVE">Live</button>
-            <button type="button" class="filter-btn" data-filter="UPCOMING">Upcoming</button>
-            <button type="button" class="filter-btn" data-filter="RESULT">Result</button>
-          </div>
-          <div id="matches-grid" class="cards-grid"></div>
-        </section>
-
-        <!-- MATCH HISTORY VIEW -->
+        <!-- MATCH HISTORY -->
         <section id="history-view" class="view-section">
-          <div class="filter-row">
-            <button type="button" class="filter-btn active" data-hfilter="ALL">All Formats</button>
-            <button type="button" class="filter-btn" data-hfilter="T20">T20</button>
-            <button type="button" class="filter-btn" data-hfilter="ODI">ODI</button>
-            <button type="button" class="filter-btn" data-hfilter="TEST">TEST</button>
-            <button id="load-history-btn" type="button" class="action-btn">Load Archive</button>
-            <button id="more-history-btn" type="button" class="action-btn" style="display:none;">Load More</button>
+          <div class="panel-card">
+            <strong style="font-size:14px;color:var(--accent);">Match Archive &amp; Highlights</strong>
+            <div id="history-matches-grid" class="cards-grid" style="margin-top:12px;"></div>
           </div>
-          <div id="history-grid" class="cards-grid"></div>
         </section>
 
-        <!-- DEDICATED IPL HUB VIEW -->
+        <!-- IPL HUB -->
         <section id="ipl-view" class="view-section">
-          <div id="ipl-view-mount"></div>
+          <div id="ipl-teams-news-hub" class="panel-card">
+            <div class="compare-header-row">
+              <strong style="font-size:14px;color:var(--accent);">IPL Hub &amp; News Desk</strong>
+              <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+            </div>
+
+            <form id="custom-news-form" onsubmit="publishCustomNews(event)" class="filter-row" style="margin-top:10px;">
+              <input
+                id="news-headline-input"
+                type="text"
+                class="compare-select"
+                style="width:auto;min-width:200px;"
+                placeholder="Write news headline (e.g. Squad role updates)..."
+                required
+              />
+              <select id="news-category-select" class="compare-select" style="width:auto;">
+                <option value="SEASON WRAP">SEASON WRAP</option>
+                <option value="IPL 2027 AUCTION">IPL 2027 AUCTION</option>
+                <option value="TRADE WATCH">TRADE WATCH</option>
+                <option value="SQUAD WATCH">SQUAD WATCH</option>
+              </select>
+              <input
+                id="news-body-input"
+                type="text"
+                class="compare-select"
+                style="width:auto;min-width:220px;"
+                placeholder="Write your news summary or tactical notes..."
+                required
+              />
+              <button type="submit" class="compare-swap-btn">Publish News</button>
+            </form>
+
+            <ul class="ipl-news-list" style="margin-top:12px;"></ul>
+          </div>
+
+          <div id="playing-xi-studio" class="studio-card" style="margin-top:14px;">
+            <div class="compare-header-row">
+              <strong style="font-size:13px;color:var(--accent);">Playing XI Roster Builder</strong>
+              <span id="xi-count-label" class="muted-text" style="font-size:11px;">0 / 11 Selected</span>
+            </div>
+            <div class="notes-row" style="margin-top:10px;">
+              <input id="xi-squad-name-input" type="text" class="compare-select" placeholder="Squad title..." />
+              <input id="xi-new-player-input" type="text" class="compare-select" placeholder="Add player name..." />
+              <button type="button" class="compare-swap-btn" onclick="addPlayerToPlayingXi()">Add</button>
+            </div>
+            <div id="xi-players-list" class="ipl-squad-pills" style="margin-top:10px;"></div>
+          </div>
         </section>
 
-        <!-- PLAYER STATS VIEW -->
+        <!-- PLAYER STATS -->
         <section id="players-view" class="view-section">
-          <form id="player-search-form" class="filter-row">
-            <input
-              id="player-search-input"
-              class="search-input"
-              type="search"
-              placeholder="Search player name (e.g. Virat Kohli, Abhishek Sharma)..."
-              aria-label="Search player"
-            />
-            <button type="submit" class="action-btn">Search Player</button>
-          </form>
-
-          <div id="quick-players" class="filter-row"></div>
-          <div id="player-results-list" class="filter-row"></div>
-          <div id="player-profile-box" class="panel-card"></div>
+          <div class="panel-card">
+            <div class="compare-header-row">
+              <strong style="font-size:14px;color:var(--accent);">Player Profiles &amp; Multi-Format Stats</strong>
+              <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+            </div>
+            <form id="player-search-form" onsubmit="handlePlayerSearchSubmit(event)" class="notes-row" style="margin-top:10px;">
+              <input
+                id="player-search-input"
+                type="text"
+                class="compare-select"
+                placeholder="Search player (e.g. Abhishek Sharma, Nitish Kumar Reddy, Rishabh Pant)..."
+              />
+              <button type="submit" class="compare-swap-btn">Search</button>
+            </form>
+            <div id="player-profile-box" class="panel-card" style="margin-top:12px;background:var(--panel-alt);"></div>
+          </div>
         </section>
 
-        <!-- POINTS TABLE VIEW -->
+        <!-- POINTS TABLE -->
         <section id="standings-view" class="view-section">
           <div class="panel-card">
-            <div class="compare-header-row" style="margin-bottom:10px;">
-              <strong id="standings-title" style="font-size:14px;color:var(--accent);">Tournament Points Table</strong>
+            <div class="compare-header-row">
+              <strong style="font-size:14px;color:var(--accent);">Points Table &amp; NRR What-If</strong>
+              <button type="button" class="compare-swap-btn" onclick="resetStandingsSim()">Reset Table</button>
             </div>
-            <div class="table-wrap">
+            <div class="table-wrap" style="margin-top:10px;">
               <table class="data-table">
                 <thead>
                   <tr>
@@ -169,6 +228,7 @@
                     <th>L</th>
                     <th>NRR</th>
                     <th>Pts</th>
+                    <th>What-If</th>
                   </tr>
                 </thead>
                 <tbody id="standings-body"></tbody>
