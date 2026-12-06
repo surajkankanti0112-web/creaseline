@@ -62,7 +62,7 @@
             <div class="panel-card">
               <strong style="font-size:13px;color:var(--accent);">Recent Balls &amp; Commentary</strong>
               <div id="recent-balls-box" class="ball-pills-row" style="margin-top:10px;"></div>
-              <div id="commentary-feed-box" class="commentary-list"></div>
+              <ul id="commentary-feed-box" class="commentary-list"></ul>
             </div>
           </div>
 
@@ -151,7 +151,7 @@
               <button type="submit" class="compare-swap-btn">Publish</button>
             </form>
 
-            <div class="ipl-news-list" style="margin-top:12px;"></div>
+            <ul class="ipl-news-list" style="margin-top:12px;"></ul>
           </div>
 
           <div id="playing-xi-studio" class="studio-card" style="margin-top:14px;">
@@ -186,7 +186,10 @@
         <!-- POINTS TABLE -->
         <section id="standings-view" class="view-section">
           <div class="panel-card">
-            <strong style="font-size:14px;color:var(--accent);">Points Table</strong>
+            <div class="compare-header-row">
+              <strong style="font-size:14px;color:var(--accent);">Points Table &amp; NRR What-If</strong>
+              <button type="button" class="compare-swap-btn" onclick="resetStandingsSim()">Reset Table</button>
+            </div>
             <div class="table-wrap" style="margin-top:10px;">
               <table class="data-table">
                 <thead>
@@ -198,6 +201,7 @@
                     <th>L</th>
                     <th>NRR</th>
                     <th>Pts</th>
+                    <th>What-If</th>
                   </tr>
                 </thead>
                 <tbody id="standings-body"></tbody>
