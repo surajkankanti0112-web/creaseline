@@ -1044,4 +1044,70 @@ body {
   .predictor-cards-row {
     grid-template-columns: minmax(0, 1fr);
   }
+}/* =========================================================
+   IPL FRANCHISES & LATEST NEWS HUB (0 API HITS)
+   ========================================================= */
+
+.ipl-hub-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ipl-teams-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ipl-team-tile {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.ipl-team-tile:hover {
+  border-color: var(--accent);
+}
+
+.ipl-team-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+  font-size: 13px;
+}
+
+.ipl-news-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.ipl-news-item {
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 8px;
+  padding: 9px 12px;
+  font-size: 12px;
+}
+
+.ipl-news-meta {
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--accent-2);
+  margin-bottom: 3px;
 }
