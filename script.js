@@ -4283,3 +4283,533 @@ if (document.getElementById("ipl-teams-news-hub") || document.getElementById("nr
     mountIplTabContent();
   }
 }
+// =========================================================
+// DECEMBER 2026 SMAT FINAL & INDIA VS SRI LANKA SQUADS (0 HITS)
+// =========================================================
+
+const DEC_2026_FEATURED_MATCHES = [
+  {
+    id: "smat-final-bar-and-2026-12-06",
+    series: "Syed Mushtaq Ali Trophy Elite Final, 2026–27",
+    venue: "Vidarbha Cricket Association Stadium, Jamtha, Nagpur",
+    date: "06 Dec, 2026 • 4:30 PM IST",
+    status: "UPCOMING",
+    format: "T20",
+    teamA: { code: "BAR", name: "Baroda", score: "Yet to bat", overs: "0" },
+    teamB: { code: "AND", name: "Andhra", score: "Yet to bat", overs: "0" },
+    targetLine: "Final starts Dec 6, 2026 at 4:30 PM IST • Baroda vs Andhra",
+    crr: "—",
+    rrr: "—",
+    batters: [
+      { name: "Jitesh Sharma (BAR)", r: 0, b: 0, f4: 0, s6: 0, sr: "—" },
+      { name: "Shaik Rasheed (AND)", r: 0, b: 0, f4: 0, s6: 0, sr: "—" }
+    ],
+    bowlers: [
+      { name: "Nitish Kumar Reddy (AND)", o: 0, m: 0, r: 0, w: 0, eco: "—" }
+    ],
+    oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
+    teamAWorm: Array(20).fill(null),
+    teamBWorm: Array(20).fill(null),
+    recentBalls: [],
+    commentary: [
+      { over: "FINAL PREVIEW", text: "Andhra topped Super League Group B (12 pts) to reach their maiden domestic final; Baroda topped Group A (12 pts) for their sixth SMAT final." }
+    ],
+    highlights: [
+      { tag: "SMAT FINAL", caption: "Baroda vs Andhra at VCA Stadium, Jamtha on Dec 6 (4:30 PM IST)." },
+      { tag: "KEY FORM", caption: "Jitesh Sharma hit a 17-ball 50 in the semis; Nitish Kumar Reddy & Shaik Rasheed powered Andhra's 205 chase." }
+    ],
+    innings: []
+  },
+  {
+    id: "ind-sl-1st-odi-2026-12-13",
+    series: "Sri Lanka Tour of India 2026 — 1st ODI",
+    venue: "ACA-VDCA Cricket Stadium, Visakhapatnam",
+    date: "13 Dec, 2026",
+    status: "UPCOMING",
+    format: "ODI",
+    teamA: { code: "IND", name: "India", score: "Squad Ready", overs: "0" },
+    teamB: { code: "SL", name: "Sri Lanka", score: "Squad Ready", overs: "0" },
+    targetLine: "1st of 3 ODIs • Shubman Gill (C) vs Kusal Mendis (C)",
+    crr: "—",
+    rrr: "—",
+    batters: [],
+    bowlers: [],
+    oversAxis: Array.from({ length: 50 }, (_, i) => i + 1),
+    teamAWorm: Array(50).fill(null),
+    teamBWorm: Array(50).fill(null),
+    recentBalls: [],
+    commentary: [
+      { over: "SERIES OPENER", text: "Jasprit Bumrah, Ravindra Jadeja, and Washington Sundar return to India's ODI squad for the Visakhapatnam opener." }
+    ],
+    highlights: [
+      { tag: "1ST ODI", caption: "Visakhapatnam (Dec 13), followed by Bengaluru (Dec 16) and Ahmedabad (Dec 19)." }
+    ],
+    innings: []
+  },
+  {
+    id: "ind-sl-1st-t20i-2026-12-22",
+    series: "Sri Lanka Tour of India 2026 — 1st T20I",
+    venue: "Niranjan Shah Stadium, Rajkot",
+    date: "22 Dec, 2026",
+    status: "UPCOMING",
+    format: "T20",
+    teamA: { code: "IND", name: "India", score: "Squad Ready", overs: "0" },
+    teamB: { code: "SL", name: "Sri Lanka", score: "Squad Ready", overs: "0" },
+    targetLine: "1st of 3 T20Is • Shreyas Iyer (C) vs Kusal Mendis (C)",
+    crr: "—",
+    rrr: "—",
+    batters: [],
+    bowlers: [],
+    oversAxis: Array.from({ length: 20 }, (_, i) => i + 1),
+    teamAWorm: Array(20).fill(null),
+    teamBWorm: Array(20).fill(null),
+    recentBalls: [],
+    commentary: [
+      { over: "T20I SERIES", text: "Shreyas Iyer captains India's T20I squad with Tilak Varma as vice-captain; Vaibhav Sooryavanshi and Abhishek Sharma headline the top order." }
+    ],
+    highlights: [
+      { tag: "1ST T20I", caption: "Rajkot (Dec 22), followed by Cuttack (Dec 24) and Pune (Dec 27)." }
+    ],
+    innings: []
+  }
+];
+
+const DEC_2026_SERIES_SQUADS = {
+  ind_odi: {
+    title: "India ODI Squad (vs SL • Dec 13–19, 2026)",
+    meta: "Captain: Shubman Gill • Vice-Captain: KL Rahul (WK)",
+    players: [
+      "Shubman Gill (C)", "Rohit Sharma", "Virat Kohli", "Shreyas Iyer",
+      "KL Rahul (VC & WK)", "Ishan Kishan (WK)", "Ruturaj Gaikwad",
+      "Washington Sundar", "Ravindra Jadeja", "Nitish Kumar Reddy",
+      "Kuldeep Yadav", "Jasprit Bumrah", "Arshdeep Singh", "Gurnoor Brar", "Mohammed Siraj"
+    ]
+  },
+  ind_t20i: {
+    title: "India T20I Squad (vs SL • Dec 22–27, 2026)",
+    meta: "Captain: Shreyas Iyer • Vice-Captain: Tilak Varma",
+    players: [
+      "Abhishek Sharma", "Vaibhav Sooryavanshi", "Tilak Varma (VC)", "Shreyas Iyer (C)",
+      "Axar Patel", "Shahbaz Ahmed", "Naman Dhir", "Shivam Dube",
+      "Ishan Kishan (WK)", "Prabhsimran Singh (WK)", "Varun Chakaravarthy",
+      "Arshdeep Singh", "Prince Yadav", "Mohammed Siraj", "Gurnoor Brar"
+    ]
+  },
+  sl_odi: {
+    title: "Sri Lanka ODI Squad (Tour of India • Dec 2026)",
+    meta: "Captain: Kusal Mendis",
+    players: [
+      "Pathum Nissanka", "Avishka Fernando", "Kusal Mendis (C)", "Pavan Rathnayake",
+      "Kamindu Mendis", "Janith Liyanage", "Sonal Dinusha", "Dasun Shanaka",
+      "Wanindu Hasaranga", "Dunith Wellalage", "Maheesh Theekshana",
+      "Dushmantha Chameera", "Asitha Fernando", "Dilshan Madushanka", "Eshan Malinga"
+    ]
+  },
+  sl_t20i: {
+    title: "Sri Lanka T20I Squad (Tour of India • Dec 2026)",
+    meta: "Captain: Kusal Mendis",
+    players: [
+      "Pathum Nissanka", "Sineth Jayawardena", "Lahiru Udara", "Kusal Mendis (C)",
+      "Kamindu Mendis", "Chamindu Wickramasinghe", "Dasun Shanaka", "Janith Liyanage",
+      "Vijayakanth Viyaskanth", "Tharindu Rathnayake", "Maheesh Theekshana",
+      "Dushmantha Chameera", "Binura Fernando", "Nuwan Thushara", "Eshan Malinga"
+    ]
+  },
+  smat_final: {
+    title: "SMAT 2026–27 Final: Baroda vs Andhra (Dec 6 • 4:30 PM IST)",
+    meta: "Venue: VCA Stadium, Jamtha, Nagpur • Key Stars",
+    players: [
+      "Nitish Kumar Reddy (AND)", "Shaik Rasheed (AND)", "Ashwin Hebbar (AND)",
+      "Jitesh Sharma (BAR)", "Krunal Pandya (BAR)", "Hardik Pandya (BAR)"
+    ]
+  }
+};
+
+let activeSeriesSquadTab = "ind_odi";
+
+[...DEC_2026_FEATURED_MATCHES].reverse().forEach((item) => {
+  if (!SAMPLE_MATCHES.some((m) => m.id === item.id)) {
+    SAMPLE_MATCHES.unshift(item);
+  }
+});
+
+if (typeof DEFAULT_WATCHLIST_TEAMS !== "undefined") {
+  ["BAR", "AND", "SL"].forEach((code) => {
+    if (!DEFAULT_WATCHLIST_TEAMS.includes(code)) {
+      DEFAULT_WATCHLIST_TEAMS.push(code);
+    }
+  });
+}
+
+if (SAMPLE_MATCHES[0]) {
+  selectedMatchId = SAMPLE_MATCHES[0].id;
+}
+
+function setSeriesSquadTab(key) {
+  activeSeriesSquadTab = key;
+  renderDec2026SquadsHub();
+}
+
+function loadSquadTopElevenIntoXi(key) {
+  const squad = DEC_2026_SERIES_SQUADS[key];
+  if (!squad || typeof playingXiState === "undefined") return;
+
+  const cleanNames = squad.players
+    .slice(0, 11)
+    .map((n) => n.replace(/\s*\([^)]*\)\s*/g, "").trim());
+
+  playingXiState.squadName = squad.title;
+  playingXiState.players = cleanNames;
+  playingXiState.captain = cleanNames[0] || "";
+  playingXiState.viceCaptain = cleanNames[1] || "";
+
+  if (typeof savePlayingXiState === "function") savePlayingXiState();
+  if (typeof renderPlayingXiBuilder === "function") renderPlayingXiBuilder();
+  if (typeof switchSection === "function") switchSection("players-view");
+}
+
+function renderDec2026SquadsHub() {
+  const anchor = document.getElementById("match-notes-studio-card") || document.getElementById("compare-section-card");
+  if (!anchor) return;
+
+  let card = document.getElementById("dec-2026-squads-hub");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "dec-2026-squads-hub";
+    card.className = "studio-card";
+    anchor.insertAdjacentElement("afterend", card);
+  }
+
+  const tabs = [
+    { key: "ind_odi", label: "IND ODI Squad" },
+    { key: "ind_t20i", label: "IND T20I Squad" },
+    { key: "sl_odi", label: "SL ODI Squad" },
+    { key: "sl_t20i", label: "SL T20I Squad" },
+    { key: "smat_final", label: "SMAT Final (BAR vs AND)" }
+  ];
+
+  const current = DEC_2026_SERIES_SQUADS[activeSeriesSquadTab] || DEC_2026_SERIES_SQUADS.ind_odi;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">December 2026 Official Squads &amp; SMAT Final Hub</strong>
+      <div class="compare-header-actions">
+        <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+        <button type="button" class="compare-swap-btn" onclick="loadSquadTopElevenIntoXi('${escapeHtml(activeSeriesSquadTab)}')">
+          Load Top XI →
+        </button>
+      </div>
+    </div>
+
+    <div class="filter-row" style="margin-top:10px;">
+      ${tabs
+        .map(
+          (t) => `
+          <button
+            type="button"
+            class="filter-btn ${activeSeriesSquadTab === t.key ? "active" : ""}"
+            onclick="setSeriesSquadTab('${t.key}')"
+          >
+            ${escapeHtml(t.label)}
+          </button>
+        `
+        )
+        .join("")}
+    </div>
+
+    <div style="font-weight:700;font-size:13px;">${escapeHtml(current.title)}</div>
+    <div class="muted-text" style="margin-bottom:8px;">${escapeHtml(current.meta)}</div>
+    <div class="ipl-squad-pills">
+      ${current.players
+        .map((pl) => `<span class="ipl-roster-tag">${escapeHtml(pl)}</span>`)
+        .join("")}
+    </div>
+  `;
+}
+
+const _dec2026OrigRenderBroadcast = typeof renderBroadcastMatch === "function" ? renderBroadcastMatch : null;
+if (_dec2026OrigRenderBroadcast) {
+  renderBroadcastMatch = function () {
+    _dec2026OrigRenderBroadcast();
+    renderDec2026SquadsHub();
+  };
+}
+
+renderBroadcastMatch();
+renderSecondarySections();// =========================================================
+// UPCOMING MATCHDAY SCHEDULE & QUICK-SIM STRIP (0 API HITS)
+// =========================================================
+
+const UPCOMING_DEC_FIXTURES = [
+  {
+    id: "smat-final-bar-and-2026-12-06",
+    date: "06 Dec, 2026 • 4:30 PM IST",
+    league: "Syed Mushtaq Ali Trophy Final",
+    teams: "Baroda vs Andhra",
+    venue: "VCA Stadium, Jamtha, Nagpur",
+    defaultTarget: 185
+  },
+  {
+    id: "cwc-qpo-nep-uga-2026-12-06",
+    date: "06 Dec, 2026 • 8:45 AM IST",
+    league: "ICC CWC Qualifiers Playoff",
+    teams: "Nepal vs Uganda",
+    venue: "TU Stadium, Kirtipur",
+    defaultTarget: 245
+  },
+  {
+    id: "cwc-qpo-ita-nam-2026-12-06",
+    date: "06 Dec, 2026 • 8:45 AM IST",
+    league: "ICC CWC Qualifiers Playoff",
+    teams: "Italy vs Namibia",
+    venue: "Mulpani Cricket Stadium",
+    defaultTarget: 240
+  },
+  {
+    id: "intl-rsa-ban-2026-12-07",
+    date: "07 Dec, 2026 • 5:00 PM IST",
+    league: "International Cricket",
+    teams: "South Africa vs Bangladesh",
+    venue: "Newlands, Cape Town",
+    defaultTarget: 295
+  }
+];
+
+function quickSimUpcomingFixture(id, targetRuns) {
+  const existing = (typeof SAMPLE_MATCHES !== "undefined" ? SAMPLE_MATCHES : []).find((m) => m.id === id);
+  if (!existing && typeof SAMPLE_MATCHES !== "undefined") {
+    const parts = id.split("-");
+    const codeA = (parts[2] || "TM1").toUpperCase();
+    const codeB = (parts[3] || "TM2").toUpperCase();
+    SAMPLE_MATCHES.unshift({
+      id,
+      series: "December 2026 Fixture",
+      venue: "International / Domestic Venue",
+      date: "Dec 2026",
+      status: "UPCOMING",
+      format: id.includes("smat") ? "T20" : "ODI",
+      teamA: { code: codeA, name: codeA, score: "0/0", overs: "0" },
+      teamB: { code: codeB, name: codeB, score: "Yet to bat", overs: "0" },
+      targetLine: `Simulated par target: ${targetRuns} runs`,
+      crr: "—",
+      rrr: "—",
+      batters: [],
+      bowlers: [],
+      oversAxis: Array.from({ length: id.includes("smat") ? 20 : 50 }, (_, i) => i + 1),
+      teamAWorm: Array(id.includes("smat") ? 20 : 50).fill(null),
+      teamBWorm: Array(id.includes("smat") ? 20 : 50).fill(null),
+      recentBalls: [],
+      commentary: [{ over: "PREVIEW", text: `Loaded ${codeA} vs ${codeB} with par target ${targetRuns}.` }],
+      highlights: [{ tag: "UPCOMING", caption: `${codeA} vs ${codeB} — Par target ${targetRuns}` }],
+      innings: []
+    });
+  }
+
+  if (typeof selectMatch === "function") {
+    selectMatch(id);
+  }
+  if (typeof switchBroadcastToolTab === "function") {
+    switchBroadcastToolTab("chase");
+  }
+  const targetInput = document.getElementById("sim-target");
+  if (targetInput) {
+    targetInput.value = targetRuns;
+    if (typeof recalcChaseSimulator === "function") recalcChaseSimulator();
+  }
+}
+
+function renderUpcomingMatchdayStrip() {
+  const anchor = document.getElementById("match-selector-bar");
+  if (!anchor) return;
+
+  let strip = document.getElementById("upcoming-matchday-strip");
+  if (!strip) {
+    strip = document.createElement("div");
+    strip.id = "upcoming-matchday-strip";
+    strip.className = "studio-card";
+    strip.style.marginTop = "0";
+    anchor.insertAdjacentElement("afterend", strip);
+  }
+
+  strip.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:12px;color:var(--accent);">Next Matchday Fixtures (Dec 6–7, 2026)</strong>
+      <span class="muted-text" style="font-size:11px;">Tap Sim Target to test chase • 0 API Hits</span>
+    </div>
+    <div class="cards-grid" style="margin-top:10px;">
+      ${UPCOMING_DEC_FIXTURES.map(
+        (f) => `
+        <div class="match-card" style="padding:10px 12px;" onclick="quickSimUpcomingFixture('${escapeHtml(f.id)}', ${Number(f.defaultTarget)})">
+          <div class="muted-text">${escapeHtml(f.date)} • ${escapeHtml(f.league)}</div>
+          <div style="font-weight:700;font-size:13px;margin-top:4px;">${escapeHtml(f.teams)}</div>
+          <div class="muted-text" style="margin-top:2px;">${escapeHtml(f.venue)}</div>
+          <div style="font-size:11px;color:var(--accent);font-weight:700;margin-top:6px;">
+            Par Target: ${Number(f.defaultTarget)} → Sim Chase
+          </div>
+        </div>
+      `
+      ).join("")}
+    </div>
+  `;
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderUpcomingMatchdayStrip);
+} else {
+  renderUpcomingMatchdayStrip();
+}// =========================================================
+// JSON EXPORT & IMPORT BACKUP FOR CREASELINE DATA (0 HITS)
+// =========================================================
+
+const CREASELINE_BACKUP_KEYS = [
+  "creaseline_match_notes",
+  "creaseline_playing_xi",
+  "creaseline_custom_news",
+  "creaseline_pinned_teams",
+  "creaseline_theme"
+];
+
+function buildCreaseLineBackupPayload() {
+  const payload = {
+    app: "CreaseLine.",
+    exportedAt: new Date().toISOString(),
+    data: {}
+  };
+
+  CREASELINE_BACKUP_KEYS.forEach((key) => {
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        try {
+          payload.data[key] = JSON.parse(raw);
+        } catch {
+          payload.data[key] = raw;
+        }
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  });
+
+  return payload;
+}
+
+function exportCreaseLineJsonBackup() {
+  const payload = buildCreaseLineBackupPayload();
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `creaseline-backup-${stamp}.json`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  const statusEl = document.getElementById("backup-status-msg");
+  if (statusEl) {
+    statusEl.textContent = `Exported creaseline-backup-${stamp}.json`;
+  }
+}
+
+function triggerCreaseLineJsonImport() {
+  const input = document.getElementById("creaseline-import-file");
+  if (input) input.click();
+}
+
+function handleCreaseLineJsonFile(event) {
+  const file = event?.target?.files?.[0];
+  const statusEl = document.getElementById("backup-status-msg");
+  if (!file) return;
+
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(String(reader.result || "{}"));
+      const bucket = parsed?.data && typeof parsed.data === "object" ? parsed.data : parsed;
+      let restoredCount = 0;
+
+      CREASELINE_BACKUP_KEYS.forEach((key) => {
+        if (Object.prototype.hasOwnProperty.call(bucket, key) && bucket[key] !== undefined) {
+          const serialized =
+            typeof bucket[key] === "string" ? bucket[key] : JSON.stringify(bucket[key]);
+          localStorage.setItem(key, serialized);
+          restoredCount++;
+        }
+      });
+
+      if (typeof playingXiState !== "undefined" && typeof loadPlayingXiState === "function") {
+        playingXiState = loadPlayingXiState();
+      }
+      if (typeof pinnedTeams !== "undefined") {
+        try {
+          const savedPins = JSON.parse(localStorage.getItem("creaseline_pinned_teams") || "null");
+          if (Array.isArray(savedPins)) pinnedTeams = savedPins;
+        } catch {
+          // Ignore
+        }
+      }
+      if (typeof applyCreaseLineTheme === "function") {
+        const savedTheme = localStorage.getItem("creaseline_theme");
+        if (savedTheme) applyCreaseLineTheme(savedTheme);
+      }
+
+      if (typeof renderBroadcastMatch === "function") renderBroadcastMatch();
+      if (typeof renderSecondarySections === "function") renderSecondarySections();
+      if (typeof renderPlayingXiBuilder === "function") renderPlayingXiBuilder();
+      if (typeof mountIplTabContent === "function") mountIplTabContent();
+
+      if (statusEl) {
+        statusEl.textContent = `Restored ${restoredCount} data sets from ${file.name}.`;
+      }
+    } catch {
+      if (statusEl) {
+        statusEl.textContent = "Invalid JSON backup file. Please choose a valid CreaseLine backup.";
+      }
+    } finally {
+      event.target.value = "";
+    }
+  };
+  reader.readAsText(file);
+}
+
+function renderCreaseLineBackupCard() {
+  const footer = document.querySelector(".sidebar-footer");
+  const mainContent = document.querySelector(".content-wrap");
+  const targetParent = footer || mainContent;
+  if (!targetParent) return;
+
+  let card = document.getElementById("creaseline-backup-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "creaseline-backup-card";
+    card.className = "studio-card";
+    card.style.marginTop = "12px";
+    targetParent.appendChild(card);
+  }
+
+  card.innerHTML = `
+    <strong style="font-size:12px;color:var(--accent);display:block;margin-bottom:6px;">JSON Backup &amp; Restore</strong>
+    <div class="muted-text" style="margin-bottom:8px;">Notes, Playing XI, Custom News &amp; Watchlist</div>
+    <div class="compare-header-actions">
+      <button type="button" class="compare-swap-btn" onclick="exportCreaseLineJsonBackup()">Export JSON</button>
+      <button type="button" class="compare-swap-btn" onclick="triggerCreaseLineJsonImport()">Import JSON</button>
+    </div>
+    <input
+      id="creaseline-import-file"
+      type="file"
+      accept=".json,application/json"
+      style="display:none;"
+      onchange="handleCreaseLineJsonFile(event)"
+    />
+    <div id="backup-status-msg" class="muted-text" style="margin-top:8px;">0 API Hits • Local JSON</div>
+  `;
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", renderCreaseLineBackupCard);
+} else {
+  renderCreaseLineBackupCard();
+}
