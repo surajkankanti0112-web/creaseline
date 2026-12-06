@@ -1111,3 +1111,93 @@ body {
   color: var(--accent-2);
   margin-bottom: 3px;
 }
+/* =========================================================
+   11-PLAYER PLAYING XI & C / VC BUILDER (0 API HITS)
+   ========================================================= */
+
+.xi-builder-card {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-top: 16px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.xi-add-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.xi-roster-pool {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.xi-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.xi-slot-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  background: var(--panel-alt);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 8px 12px;
+  font-size: 12px;
+}
+
+.xi-slot-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.xi-slot-num {
+  font-weight: 800;
+  color: var(--accent);
+  min-width: 24px;
+}
+
+.xi-slot-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.xi-role-btn {
+  background: #0f172a;
+  border: 1px solid #334155;
+  color: #cbd5e1;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.xi-role-btn.is-c {
+  background: rgba(56, 189, 248, 0.22);
+  border-color: var(--accent);
+  color: #ffffff;
+}
+
+.xi-role-btn.is-vc {
+  background: rgba(245, 158, 11, 0.22);
+  border-color: var(--accent-2);
+  color: #fde68a;
+}
