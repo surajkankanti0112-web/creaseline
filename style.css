@@ -1277,3 +1277,51 @@ body {
   border-color: var(--accent-2);
   color: #fde68a;
 }
+/* =========================================================
+   6-BALL SUPER OVER TIE-BREAKER SIMULATOR (0 API HITS)
+   ========================================================= */
+
+.super-over-card {
+  background: #0f172a;
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 12px;
+  padding: 14px;
+  margin-top: 14px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.super-over-scoreboard {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.super-over-team-box {
+  background: #1e293b;
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 9px;
+  padding: 10px 12px;
+}
+
+.super-over-team-box.active-bat {
+  border-color: var(--accent);
+}
+
+.super-over-verdict {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(56, 189, 248, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+@media (max-width: 640px) {
+  .super-over-scoreboard {
+    grid-template-columns: 1fr;
+  }
+}
