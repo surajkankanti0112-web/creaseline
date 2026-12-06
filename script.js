@@ -3019,3 +3019,1043 @@ if (document.readyState === "loading") {
 } else {
   renderPlayingXiBuilder();
 }
+// =========================================================
+// TEAM / COUNTRY FILTER BAR IN PLAYER STATS (0 API HITS)
+// =========================================================
+
+let activePlayerTeamFilter = "ALL";
+
+function setPlayerTeamFilter(teamName) {
+  activePlayerTeamFilter = teamName || "ALL";
+  renderPlayerTeamFilterBar();
+  renderPlayerStatsSection();
+}
+
+function renderPlayerTeamFilterBar() {
+  const quickBox = document.getElementById("quick-players");
+  if (!quickBox) return;
+
+  let bar = document.getElementById("player-team-filter-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "player-team-filter-bar";
+    bar.className = "filter-row";
+    quickBox.parentNode.insertBefore(bar, quickBox);
+  }
+
+  const countries = [
+    "ALL",
+    ...new Set((typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : []).map((p) => p.country).filter(Boolean))
+  ];
+
+  bar.innerHTML = countries
+    .map(
+      (country) => `
+      <button
+        type="button"
+        class="filter-btn ${activePlayerTeamFilter === country ? "active" : ""}"
+        onclick="setPlayerTeamFilter('${escapeHtml(country)}')"
+      >
+        ${country === "ALL" ? "All Teams" : escapeHtml(country)}
+      </button>
+    `
+    )
+    .join("");
+}
+
+const _teamFilterOrigRenderPlayers = typeof renderPlayerStatsSection === "function" ? renderPlayerStatsSection : null;
+if (_teamFilterOrigRenderPlayers) {
+  renderPlayerStatsSection = function () {
+    renderPlayerTeamFilterBar();
+
+    const quickBox = document.getElementById("quick-players");
+    const pool = typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [];
+
+    const filteredPlayers = pool.filter((p) => {
+      const teamOk = activePlayerTeamFilter === "ALL" || p.country === activePlayerTeamFilter;
+      const searchOk = !searchTerm || `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+      return teamOk && searchOk;
+    });
+
+    const pillsSource = filteredPlayers.length > 0 ? filteredPlayers : pool;
+    if (!pillsSource.some((p) => p.name === selectedPlayerName) && pillsSource[0]) {
+      selectedPlayerName = pillsSource[0].name;
+    }
+
+    if (quickBox) {
+      quickBox.innerHTML = pillsSource
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+            onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (MAINTENANCE_MODE || !searchTerm) {
+      renderSamplePlayer(selectedPlayerName);
+    }
+    if (typeof renderPlayerHeadToHead === "function") {
+      renderPlayerHeadToHead();
+    }
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    renderPlayerTeamFilterBar();
+    renderPlayerStatsSection();
+  });
+} else {
+  renderPlayerTeamFilterBar();
+  renderPlayerStatsSection();
+}// =========================================================
+// PLAYER RECORDS & BETTER STATS FILTERS IN PLAYER STATS (0 HITS)
+// =========================================================
+
+let activePlayerRoleFilter = "ALL";
+let activeRecordMetric = "ALL";
+
+function parseNumericStat(val) {
+  const match = String(val ?? "").replace(/,/g, "").match(/-?\d+(?:\.\d+)?/);
+  return match ? Number(match[0]) : 0;
+}
+
+function getBestFormatSummary(player, metric) {
+  const formats = ["odi", "t20i", "ipl"];
+  let best = { fmt: "T20I", label: "—", score: -1 };
+
+  formats.forEach((fmt) => {
+    const f = player?.[fmt];
+    if (!f) return;
+
+    let candidateScore = -1;
+    let label = "";
+
+    if (metric === "SR") {
+      candidateScore = parseNumericStat(f.sr);
+      label = `${f.sr} (${fmt.toUpperCase()})`;
+    } else if (metric === "WKTS") {
+      const hasWkts = String(f.runs || "").toLowerCase().includes("wkts");
+      candidateScore = hasWkts ? parseNumericStat(f.runs) : -1;
+      label = hasWkts ? `${f.runs} • Best ${f.hs} (${fmt.toUpperCase()})` : "—";
+    } else {
+      const isBatterTotal = !String(f.runs || "").toLowerCase().includes("wkts");
+      candidateScore = isBatterTotal ? parseNumericStat(f.runs) : -1;
+      label = isBatterTotal ? `${f.runs} • HS ${f.hs} (${fmt.toUpperCase()})` : `${f.runs} (${fmt.toUpperCase()})`;
+    }
+
+    if (candidateScore > best.score) {
+      best = { fmt: fmt.toUpperCase(), label, score: candidateScore };
+    }
+  });
+
+  return best;
+}
+
+function setPlayerRoleFilter(roleKey) {
+  activePlayerRoleFilter = roleKey || "ALL";
+  renderPlayerStatsSection();
+}
+
+function setRecordMetricFilter(metricKey) {
+  activeRecordMetric = metricKey || "ALL";
+  renderPlayerStatsSection();
+}
+
+function renderPlayerRecordsLeaderboard(pool) {
+  const profileBox = document.getElementById("player-profile-box");
+  if (!profileBox) return;
+
+  let card = document.getElementById("player-records-leaderboard-card");
+  if (!card) {
+    card = document.createElement("div");
+    card.id = "player-records-leaderboard-card";
+    card.className = "p2p-card";
+    profileBox.insertAdjacentElement("afterend", card);
+  }
+
+  const metric = activeRecordMetric === "ALL" ? "RUNS" : activeRecordMetric;
+  const ranked = [...pool]
+    .map((p) => ({ player: p, best: getBestFormatSummary(p, metric) }))
+    .filter((item) => item.best.score >= 0)
+    .sort((a, b) => b.best.score - a.best.score);
+
+  const headingText =
+    metric === "SR"
+      ? "Top Strike Rates Across Formats"
+      : metric === "WKTS"
+      ? "Top Wicket-Takers Across Formats"
+      : "Top Run Totals & Highest Scores";
+
+  const rowsHtml = ranked.length
+    ? ranked
+        .map(
+          (item, idx) => `
+          <tr style="cursor:pointer;" onclick="handleQuickPlayerClick('${escapeHtml(item.player.name)}')">
+            <td>#${idx + 1}</td>
+            <td><strong>${escapeHtml(item.player.name)}</strong> <span class="muted-text">(${escapeHtml(item.player.country)})</span></td>
+            <td>${escapeHtml(item.player.role)}</td>
+            <td><strong style="color:var(--accent);">${escapeHtml(item.best.label)}</strong></td>
+          </tr>
+        `
+        )
+        .join("")
+    : `<tr><td colspan="4" class="muted-text">No matching records for the current filter.</td></tr>`;
+
+  card.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:13px;color:var(--accent);">${escapeHtml(headingText)}</strong>
+      <span class="muted-text" style="font-size:11px;">Click row to inspect profile • 0 API Hits</span>
+    </div>
+    <div class="table-wrap" style="margin-top:10px;">
+      <table class="data-table">
+        <thead>
+          <tr><th>Rank</th><th>Player</th><th>Role</th><th>Best Record</th></tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    </div>
+  `;
+}
+
+function renderPlayerRecordsFilterBar() {
+  const quickBox = document.getElementById("quick-players");
+  if (!quickBox) return;
+
+  let bar = document.getElementById("player-records-filter-bar");
+  if (!bar) {
+    bar = document.createElement("div");
+    bar.id = "player-records-filter-bar";
+    bar.className = "filter-row";
+    quickBox.parentNode.insertBefore(bar, quickBox);
+  }
+
+  const roles = [
+    { key: "ALL", label: "All Roles" },
+    { key: "BAT", label: "Batters" },
+    { key: "BOWL", label: "Bowlers" },
+    { key: "ALLROUND", label: "All-Rounders" }
+  ];
+
+  const metrics = [
+    { key: "ALL", label: "All Records" },
+    { key: "RUNS", label: "Most Runs / HS" },
+    { key: "WKTS", label: "Most Wickets" },
+    { key: "SR", label: "Best Strike Rate" }
+  ];
+
+  bar.innerHTML = `
+    ${roles
+      .map(
+        (r) => `
+        <button
+          type="button"
+          class="filter-btn ${activePlayerRoleFilter === r.key ? "active" : ""}"
+          onclick="setPlayerRoleFilter('${r.key}')"
+        >
+          ${escapeHtml(r.label)}
+        </button>
+      `
+      )
+      .join("")}
+    ${metrics
+      .map(
+        (m) => `
+        <button
+          type="button"
+          class="quick-pill ${activeRecordMetric === m.key ? "active" : ""}"
+          onclick="setRecordMetricFilter('${m.key}')"
+        >
+          ${escapeHtml(m.label)}
+        </button>
+      `
+      )
+      .join("")}
+  `;
+}
+
+const _recordsOrigRenderPlayers = typeof renderPlayerStatsSection === "function" ? renderPlayerStatsSection : null;
+if (_recordsOrigRenderPlayers) {
+  renderPlayerStatsSection = function () {
+    renderPlayerRecordsFilterBar();
+
+    const quickBox = document.getElementById("quick-players");
+    const pool = typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [];
+
+    const filteredPlayers = pool.filter((p) => {
+      const teamOk =
+        typeof activePlayerTeamFilter === "undefined" ||
+        activePlayerTeamFilter === "ALL" ||
+        p.country === activePlayerTeamFilter;
+
+      const roleText = String(p.role || "").toLowerCase();
+      const roleOk =
+        activePlayerRoleFilter === "ALL" ||
+        (activePlayerRoleFilter === "ALLROUND" && roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BOWL" && roleText.includes("bowler") && !roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BAT" &&
+          (roleText.includes("batter") || roleText.includes("keeper")) &&
+          !roleText.includes("all-rounder"));
+
+      const searchOk =
+        !searchTerm || `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+
+      return teamOk && roleOk && searchOk;
+    });
+
+    const pillsSource = filteredPlayers.length > 0 ? filteredPlayers : pool;
+    if (!pillsSource.some((p) => p.name === selectedPlayerName) && pillsSource[0]) {
+      selectedPlayerName = pillsSource[0].name;
+    }
+
+    if (quickBox) {
+      quickBox.innerHTML = pillsSource
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+            onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (MAINTENANCE_MODE || !searchTerm) {
+      renderSamplePlayer(selectedPlayerName);
+    }
+    if (typeof renderPlayerHeadToHead === "function") {
+      renderPlayerHeadToHead();
+    }
+    renderPlayerRecordsLeaderboard(filteredPlayers.length > 0 ? filteredPlayers : pool);
+  };
+}
+
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", () => {
+    renderPlayerRecordsFilterBar();
+    renderPlayerStatsSection();
+  });
+} else {
+  renderPlayerRecordsFilterBar();
+  renderPlayerStatsSection();
+}// =========================================================
+// TEST MATCH CAREER ROWS FOR SAMPLE_PLAYERS (0 API HITS)
+// =========================================================
+
+const SAMPLE_TEST_PROFILES = {
+  "Virat Kohli": {
+    mat: 123,
+    runs: "9,230",
+    hs: "254*",
+    avg: "46.85",
+    sr: "55.57"
+  },
+  "Rohit Sharma": {
+    mat: 67,
+    runs: "4,301",
+    hs: "212",
+    avg: "40.57",
+    sr: "57.05"
+  },
+  "Jasprit Bumrah": {
+    mat: 45,
+    runs: "205 Wkts",
+    hs: "6/45",
+    avg: "19.40",
+    sr: "3.05 Econ"
+  },
+  "Rashid Khan": {
+    mat: 5,
+    runs: "34 Wkts",
+    hs: "7/49",
+    avg: "22.35",
+    sr: "3.94 Econ"
+  },
+  "Abhishek Sharma": {
+    mat: 0,
+    runs: "—",
+    hs: "—",
+    avg: "—",
+    sr: "—"
+  },
+  "Nitish Kumar Reddy": {
+    mat: 5,
+    runs: "298",
+    hs: "114",
+    avg: "37.25",
+    sr: "60.44"
+  },
+  "Bhuvneshwar Kumar": {
+    mat: 21,
+    runs: "63 Wkts",
+    hs: "6/82",
+    avg: "26.09",
+    sr: "2.92 Econ"
+  },
+  "Suryakumar Yadav": {
+    mat: 1,
+    runs: "8",
+    hs: "8",
+    avg: "8.00",
+    sr: "40.00"
+  },
+  "Hardik Pandya": {
+    mat: 11,
+    runs: "532",
+    hs: "108",
+    avg: "31.29",
+    sr: "73.88"
+  },
+  "Heinrich Klaasen": {
+    mat: 4,
+    runs: "104",
+    hs: "35",
+    avg: "13.00",
+    sr: "52.26"
+  }
+};
+
+const SAMPLE_TEST_BOWLING = {
+  "Jasprit Bumrah": { mat: 45, wkts: 205, bbi: "6/45", avg: "19.40", econ: "3.05" },
+  "Rashid Khan": { mat: 5, wkts: 34, bbi: "7/49", avg: "22.35", econ: "3.94" },
+  "Bhuvneshwar Kumar": { mat: 21, wkts: 63, bbi: "6/82", avg: "26.09", econ: "2.92" },
+  "Hardik Pandya": { mat: 11, wkts: 17, bbi: "5/28", avg: "31.05", econ: "3.64" },
+  "Nitish Kumar Reddy": { mat: 5, wkts: 5, bbi: "2/26", avg: "38.20", econ: "4.15" }
+};
+
+SAMPLE_PLAYERS.forEach((p) => {
+  if (!p.test && SAMPLE_TEST_PROFILES[p.name]) {
+    p.test = SAMPLE_TEST_PROFILES[p.name];
+  }
+});
+
+if (typeof SAMPLE_BOWLING_PROFILES !== "undefined") {
+  Object.entries(SAMPLE_TEST_BOWLING).forEach(([name, stats]) => {
+    if (SAMPLE_BOWLING_PROFILES[name] && !SAMPLE_BOWLING_PROFILES[name].test) {
+      SAMPLE_BOWLING_PROFILES[name].test = stats;
+    }
+  });
+}
+
+const _testOrigRenderSamplePlayer = renderSamplePlayer;
+renderSamplePlayer = function (name) {
+  _testOrigRenderSamplePlayer(name);
+  const player = SAMPLE_PLAYERS.find((p) => p.name === name) || SAMPLE_PLAYERS[0];
+  const box = document.getElementById("player-profile-box");
+  if (!box || !player?.test) return;
+
+  const tbody = box.querySelector("table.data-table tbody");
+  if (tbody && !tbody.querySelector("[data-fmt='test']")) {
+    const tr = document.createElement("tr");
+    tr.setAttribute("data-fmt", "test");
+    tr.innerHTML = `
+      <td><strong>TEST</strong></td>
+      <td>${escapeHtml(player.test.mat)}</td>
+      <td><strong>${escapeHtml(player.test.runs)}</strong></td>
+      <td>${escapeHtml(player.test.hs)}</td>
+      <td>${escapeHtml(player.test.avg)}</td>
+      <td>${escapeHtml(player.test.sr)}</td>
+    `;
+    tbody.insertBefore(tr, tbody.firstChild);
+  }
+
+  const bowlBody = box.querySelector(".bowling-breakdown-wrap table.data-table tbody");
+  const testBowl = SAMPLE_TEST_BOWLING[player.name];
+  if (bowlBody && testBowl && !bowlBody.querySelector("[data-bfmt='test']")) {
+    const btr = document.createElement("tr");
+    btr.setAttribute("data-bfmt", "test");
+    btr.innerHTML = `
+      <td><strong>TEST</strong></td>
+      <td>${escapeHtml(testBowl.mat)}</td>
+      <td><strong>${escapeHtml(testBowl.wkts)}</strong></td>
+      <td>${escapeHtml(testBowl.bbi)}</td>
+      <td>${escapeHtml(testBowl.avg)}</td>
+      <td>${escapeHtml(testBowl.econ)}</td>
+    `;
+    bowlBody.insertBefore(btr, bowlBody.firstChild);
+  }
+};
+
+if (typeof getBestFormatSummary === "function") {
+  const _testOrigBestFormat = getBestFormatSummary;
+  getBestFormatSummary = function (player, metric) {
+    const base = _testOrigBestFormat(player, metric);
+    const t = player?.test;
+    if (!t) return base;
+
+    let score = -1;
+    let label = "";
+    if (metric === "SR") {
+      score = parseNumericStat(t.sr);
+      label = `${t.sr} (TEST)`;
+    } else if (metric === "WKTS") {
+      const hasWkts = String(t.runs || "").toLowerCase().includes("wkts");
+      score = hasWkts ? parseNumericStat(t.runs) : -1;
+      label = hasWkts ? `${t.runs} • Best ${t.hs} (TEST)` : "—";
+    } else {
+      const isBat = !String(t.runs || "").toLowerCase().includes("wkts");
+      score = isBat ? parseNumericStat(t.runs) : -1;
+      label = isBat ? `${t.runs} • HS ${t.hs} (TEST)` : `${t.runs} (TEST)`;
+    }
+
+    return score > base.score ? { fmt: "TEST", label, score } : base;
+  };
+}
+
+if (document.getElementById("player-profile-box")) {
+  renderSamplePlayer(selectedPlayerName);
+  if (typeof renderPlayerRecordsLeaderboard === "function") {
+    renderPlayerRecordsLeaderboard(SAMPLE_PLAYERS);
+  }
+}// =========================================================
+// FORMAT FILTER BUTTONS (ALL / TEST / ODI / T20I / IPL) IN PLAYER STATS
+// =========================================================
+
+let activePlayerFormatFilter = "ALL";
+
+function setPlayerFormatFilter(fmtKey) {
+  activePlayerFormatFilter = String(fmtKey || "ALL").toUpperCase();
+  renderPlayerStatsSection();
+}
+
+function playerHasFormatData(player, fmtKey) {
+  if (!fmtKey || fmtKey === "ALL") return true;
+  const key = fmtKey.toLowerCase();
+  const block = player?.[key];
+  if (!block) return false;
+  return Number(block.mat || 0) > 0 && String(block.runs || "—") !== "—";
+}
+
+const _fmtOrigGetBestFormat = typeof getBestFormatSummary === "function" ? getBestFormatSummary : null;
+if (_fmtOrigGetBestFormat) {
+  getBestFormatSummary = function (player, metric) {
+    if (activePlayerFormatFilter === "ALL") {
+      return _fmtOrigGetBestFormat(player, metric);
+    }
+
+    const fmtKey = activePlayerFormatFilter.toLowerCase();
+    const f = player?.[fmtKey];
+    if (!f || Number(f.mat || 0) <= 0 || String(f.runs || "—") === "—") {
+      return { fmt: activePlayerFormatFilter, label: "—", score: -1 };
+    }
+
+    let score = -1;
+    let label = "";
+    if (metric === "SR") {
+      score = parseNumericStat(f.sr);
+      label = `${f.sr} (${activePlayerFormatFilter})`;
+    } else if (metric === "WKTS") {
+      const hasWkts = String(f.runs || "").toLowerCase().includes("wkts");
+      score = hasWkts ? parseNumericStat(f.runs) : -1;
+      label = hasWkts ? `${f.runs} • Best ${f.hs} (${activePlayerFormatFilter})` : "—";
+    } else {
+      const isBat = !String(f.runs || "").toLowerCase().includes("wkts");
+      score = isBat ? parseNumericStat(f.runs) : -1;
+      label = isBat ? `${f.runs} • HS ${f.hs} (${activePlayerFormatFilter})` : `${f.runs} (${activePlayerFormatFilter})`;
+    }
+
+    return { fmt: activePlayerFormatFilter, label, score };
+  };
+}
+
+const _fmtOrigRenderRecordsBar = typeof renderPlayerRecordsFilterBar === "function" ? renderPlayerRecordsFilterBar : null;
+if (_fmtOrigRenderRecordsBar) {
+  renderPlayerRecordsFilterBar = function () {
+    _fmtOrigRenderRecordsBar();
+    const bar = document.getElementById("player-records-filter-bar");
+    if (!bar) return;
+
+    bar.querySelectorAll("[data-pfmt]").forEach((el) => el.remove());
+
+    const formats = [
+      { key: "ALL", label: "All Formats" },
+      { key: "TEST", label: "TEST" },
+      { key: "ODI", label: "ODI" },
+      { key: "T20I", label: "T20I" },
+      { key: "IPL", label: "IPL" }
+    ];
+
+    formats.forEach((f) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("data-pfmt", f.key);
+      btn.className = `filter-btn ${activePlayerFormatFilter === f.key ? "active" : ""}`;
+      btn.textContent = f.label;
+      btn.onclick = () => setPlayerFormatFilter(f.key);
+      bar.appendChild(btn);
+    });
+  };
+}
+
+const _fmtOrigRenderPlayersSection = typeof renderPlayerStatsSection === "function" ? renderPlayerStatsSection : null;
+if (_fmtOrigRenderPlayersSection) {
+  renderPlayerStatsSection = function () {
+    _fmtOrigRenderPlayersSection();
+
+    const pool = typeof SAMPLE_PLAYERS !== "undefined" ? SAMPLE_PLAYERS : [];
+    const scopedPool = pool.filter((p) => {
+      const teamOk =
+        typeof activePlayerTeamFilter === "undefined" ||
+        activePlayerTeamFilter === "ALL" ||
+        p.country === activePlayerTeamFilter;
+
+      const roleText = String(p.role || "").toLowerCase();
+      const roleOk =
+        typeof activePlayerRoleFilter === "undefined" ||
+        activePlayerRoleFilter === "ALL" ||
+        (activePlayerRoleFilter === "ALLROUND" && roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BOWL" && roleText.includes("bowler") && !roleText.includes("all-rounder")) ||
+        (activePlayerRoleFilter === "BAT" &&
+          (roleText.includes("batter") || roleText.includes("keeper")) &&
+          !roleText.includes("all-rounder"));
+
+      const fmtOk = playerHasFormatData(p, activePlayerFormatFilter);
+      const searchOk =
+        !searchTerm || `${p.name} ${p.country} ${p.role}`.toLowerCase().includes(searchTerm);
+
+      return teamOk && roleOk && fmtOk && searchOk;
+    });
+
+    const quickBox = document.getElementById("quick-players");
+    const listToShow = scopedPool.length > 0 ? scopedPool : pool;
+
+    if (!listToShow.some((p) => p.name === selectedPlayerName) && listToShow[0]) {
+      selectedPlayerName = listToShow[0].name;
+      if (MAINTENANCE_MODE || !searchTerm) {
+        renderSamplePlayer(selectedPlayerName);
+      }
+    }
+
+    if (quickBox) {
+      quickBox.innerHTML = listToShow
+        .map(
+          (p) => `
+          <button
+            type="button"
+            class="quick-pill ${p.name === selectedPlayerName ? "active" : ""}"
+            onclick="handleQuickPlayerClick('${escapeHtml(p.name)}')"
+          >
+            ${escapeHtml(p.name)}
+          </button>
+        `
+        )
+        .join("");
+    }
+
+    if (typeof renderPlayerRecordsLeaderboard === "function") {
+      renderPlayerRecordsLeaderboard(listToShow);
+    }
+  };
+}
+
+if (document.getElementById("quick-players")) {
+  renderPlayerStatsSection();
+}// =========================================================
+// IPL RECORDS, STATS, SQUADS, AUCTION & ANALYSIS (0 HITS)
+// =========================================================
+
+let activeIplHubTab = "records";
+let selectedIplSquadCode = "SRH";
+
+const IPL_HUB_DATA = {
+  records: [
+    {
+      title: "Batting Milestones & 2026 Leaders",
+      rows: [
+        ["Most Career Runs", "Virat Kohli (9,336)"],
+        ["2026 Run Leader", "Vaibhav Sooryavanshi (776)"],
+        ["Highest Individual Score", "Chris Gayle (175*)"],
+        ["2026 Top Score", "KL Rahul (152*)"],
+        ["Highest Chase Target", "PBKS chased 265 vs DC (2026)"]
+      ]
+    },
+    {
+      title: "Bowling & Franchise Records",
+      rows: [
+        ["Most Career Wickets", "Yuzvendra Chahal (233)"],
+        ["2026 Wicket Leader", "Kagiso Rabada (29)"],
+        ["Best Bowling Figures", "Alzarri Joseph (6/12)"],
+        ["Defending Champion", "RCB (2026 Title vs GT)"],
+        ["Lowest Team Total", "RCB — 49 vs KKR (2017)"]
+      ]
+    }
+  ],
+  stats: [
+    {
+      title: "Top Run-Scorers (2026)",
+      rows: [
+        ["1. Vaibhav Sooryavanshi", "776 runs"],
+        ["2. Shubman Gill", "732 runs"],
+        ["3. Sai Sudharsan", "722 runs"],
+        ["4. Virat Kohli", "675 runs"],
+        ["5. Heinrich Klaasen", "624 runs"]
+      ]
+    },
+    {
+      title: "Top Wicket-Takers (2026)",
+      rows: [
+        ["1. Kagiso Rabada", "29 wkts"],
+        ["2. Bhuvneshwar Kumar", "28 wkts"],
+        ["3. Jofra Archer", "25 wkts"],
+        ["4. Rashid Khan / Anshul Kamboj", "21 wkts"]
+      ]
+    },
+    {
+      title: "Sixes & Strike Rates (2026)",
+      rows: [
+        ["Most Sixes", "Vaibhav Sooryavanshi (72)"],
+        ["2nd Most Sixes", "Abhishek Sharma (43)"],
+        ["Most Fours", "Sai Sudharsan (75)"],
+        ["Best Economy (Top Bowl)", "Sunil Narine (6.65)"]
+      ]
+    }
+  ],
+  squads: {
+    SRH: {
+      name: "Sunrisers Hyderabad",
+      purse: "₹40.15 Cr",
+      count: "18 retained",
+      players: [
+        "Abhishek Sharma", "Heinrich Klaasen", "Ishan Kishan", "Nitish Kumar Reddy",
+        "Pat Cummins*", "Aniket Verma", "Brydon Carse*", "Eshan Malinga*",
+        "Harsh Dubey", "Khaleel Ahmed (T)", "Nathan Ellis* (T)", "T. Natarajan (T)",
+        "Krains Fuletra", "Praful Hinge", "Sakib Hussain", "Salil Arora",
+        "Shivang Kumar", "Smaran Ravichandran"
+      ],
+      releasedNote: "Travis Head & Liam Livingstone among major departures; Khaleel Ahmed, Nathan Ellis & T. Natarajan traded in."
+    },
+    RCB: {
+      name: "Royal Challengers Bengaluru",
+      purse: "₹14.15 Cr",
+      count: "20 retained",
+      players: [
+        "Virat Kohli", "Rajat Patidar", "Phil Salt*", "Josh Hazlewood*",
+        "Bhuvneshwar Kumar", "Jitesh Sharma", "Krunal Pandya", "Venkatesh Iyer",
+        "Tim David*", "Yash Dayal", "Rasikh Dar", "Suyash Sharma",
+        "Devdutt Padikkal", "Jacob Duffy*", "Jordan Cox*", "Nuwan Thushara*",
+        "Romario Shepherd*", "Abhinandan Singh", "Kanishk Chouhan", "Vicky Ostwal"
+      ],
+      releasedNote: "Defending 2026 champions carrying a 20-player core and 7 overseas players into Goa."
+    },
+    GT: {
+      name: "Gujarat Titans",
+      purse: "₹8.75 Cr",
+      count: "22 retained",
+      players: [
+        "Shubman Gill", "Sai Sudharsan", "Rashid Khan*", "Kagiso Rabada*",
+        "Jos Buttler*", "Mohammed Siraj", "Prasidh Krishna", "Washington Sundar",
+        "Harshal Patel (T)", "Gurnoor Singh Brar", "Glenn Phillips*", "Jason Holder*",
+        "R. Sai Kishore", "Rahul Tewatia", "Anuj Rawat", "Ashok Sharma"
+      ],
+      releasedNote: "Highest retention count (22) with Harshal Patel traded in and smallest remaining purse (₹8.75 Cr)."
+    },
+    MI: {
+      name: "Mumbai Indians",
+      purse: "₹30.25 Cr",
+      count: "16 retained",
+      players: [
+        "Rohit Sharma", "Jasprit Bumrah", "Suryakumar Yadav", "Tilak Varma",
+        "Arshdeep Singh (T)", "Quinton de Kock*", "Ryan Rickelton*", "Mitchell Santner*",
+        "Will Jacks*", "Shardul Thakur", "Sherfane Rutherford*", "Corbin Bosch*",
+        "Naman Dhir", "Ashwani Kumar", "Raghu Sharma", "Raj Angad Bawa"
+      ],
+      releasedNote: "13 players released; Hardik Pandya traded out and Arshdeep Singh brought in."
+    },
+    CSK: {
+      name: "Chennai Super Kings",
+      purse: "₹28.05 Cr",
+      count: "19 retained",
+      players: [
+        "Ruturaj Gaikwad", "Sanju Samson", "Shivam Dube", "Noor Ahmad*",
+        "Dewald Brevis*", "Liam Livingstone* (T)", "Jack Edwards* (T)", "Jamie Overton*",
+        "Akeal Hosein*", "Anshul Kamboj", "Ayush Mhatre", "Mukesh Choudhary",
+        "Rahul Chahar", "Sarfaraz Khan", "Urvil Patel", "Kartik Sharma"
+      ],
+      releasedNote: "MS Dhoni released ahead of the 2027 cycle; Liam Livingstone and Jack Edwards traded in."
+    },
+    DC: {
+      name: "Delhi Capitals",
+      purse: "₹39.50 Cr",
+      count: "16 retained",
+      players: [
+        "Rishabh Pant (T)", "KL Rahul", "Axar Patel", "Tristan Stubbs*",
+        "David Miller*", "Mukesh Kumar", "Prithvi Shaw", "Ashutosh Sharma",
+        "Sameer Rizvi", "Vipraj Nigam", "Zeeshan Ansari (T)", "Kyle Jamieson*",
+        "Lungisani Ngidi*", "Auqib Dar", "Madhav Tiwari", "Tripurana Vijay"
+      ],
+      releasedNote: "Rishabh Pant returns via trade alongside a ₹39.50 Cr purse for targeted auction picks."
+    },
+    KKR: {
+      name: "Kolkata Knight Riders",
+      purse: "₹41.65 Cr",
+      count: "17 retained",
+      players: [
+        "Rinku Singh", "Sunil Narine*", "Varun Chakaravarthy", "Harshit Rana",
+        "Cameron Green*", "Finn Allen*", "Angkrish Raghuvanshi", "Ramandeep Singh",
+        "Vaibhav Arora", "Kartik Tyagi", "Rovman Powell*", "Tim Seifert*",
+        "Anukul Roy", "Manish Pandey", "Prashant Solanki", "Saurabh Dubey"
+      ],
+      releasedNote: "Second-largest purse (₹41.65 Cr) after releasing 12 players."
+    },
+    LSG: {
+      name: "Lucknow Super Giants",
+      purse: "₹47.45 Cr",
+      count: "18 retained",
+      players: [
+        "Nicholas Pooran*", "Mitchell Marsh*", "Aiden Markram*", "Josh Inglis*",
+        "Kuldeep Yadav (T)", "Sam Curran* (T)", "Mayank Yadav", "Mohsin Khan",
+        "Ayush Badoni", "Abdul Samad", "Shahbaz Ahmed", "Arjun Tendulkar",
+        "Akash Singh", "Prince Yadav", "Digvesh Rathi", "Arshin Kulkarni"
+      ],
+      releasedNote: "Largest remaining auction purse (₹47.45 Cr) with Kuldeep Yadav and Sam Curran traded in."
+    },
+    PBKS: {
+      name: "Punjab Kings",
+      purse: "₹18.60 Cr",
+      count: "19 retained",
+      players: [
+        "Shreyas Iyer", "Hardik Pandya (T)", "Yuzvendra Chahal", "Prabhsimran Singh",
+        "Priyansh Arya", "Shashank Singh", "Marco Jansen*", "Marcus Stoinis*",
+        "Azmatullah Omarzai*", "Cooper Connolly*", "Harpreet Brar", "Suryansh Shedge",
+        "Vyshak Vijaykumar", "Yash Thakur", "Ben Dwarshuis*", "Xavier Bartlett*"
+      ],
+      releasedNote: "Hardik Pandya traded in to pair with Shreyas Iyer and Yuzvendra Chahal."
+    },
+    RR: {
+      name: "Rajasthan Royals",
+      purse: "₹14.15 Cr",
+      count: "19 retained",
+      players: [
+        "Yashasvi Jaiswal", "Vaibhav Sooryavanshi", "Ravindra Jadeja", "Dhruv Jurel",
+        "Riyan Parag", "Mohammed Shami (T)", "Manimaran Siddharth (T)", "Jofra Archer*",
+        "Ravi Bishnoi", "Sandeep Sharma", "Donovan Ferreira*", "Dasun Shanaka*",
+        "Lhuan-dre Pretorius*", "Nandre Burger*", "Shubham Shubham", "Sushant Mishra"
+      ],
+      releasedNote: "Retained 2026 run-leader Vaibhav Sooryavanshi and Yashasvi Jaiswal; added Mohammed Shami via trade."
+    }
+  },
+  auction: {
+    date: "16 Dec, 2026 • 11:00 AM IST • Goa",
+    poolSummary: "282 shortlisted players (208 Indian, 74 overseas; 76 capped, 206 uncapped) competing for 66 slots (25 overseas).",
+    purses: [
+      ["Lucknow Super Giants (LSG)", "₹47.45 Cr"],
+      ["Kolkata Knight Riders (KKR)", "₹41.65 Cr"],
+      ["Sunrisers Hyderabad (SRH)", "₹40.15 Cr"],
+      ["Delhi Capitals (DC)", "₹39.50 Cr"],
+      ["Mumbai Indians (MI)", "₹30.25 Cr"],
+      ["Chennai Super Kings (CSK)", "₹28.05 Cr"],
+      ["Punjab Kings (PBKS)", "₹18.60 Cr"],
+      ["Rajasthan Royals (RR)", "₹14.15 Cr"],
+      ["Royal Challengers Bengaluru (RCB)", "₹14.15 Cr"],
+      ["Gujarat Titans (GT)", "₹8.75 Cr"]
+    ]
+  },
+  analysis: [
+    {
+      title: "Purse vs. Slot Strategy Heading to Goa",
+      rows: [
+        ["Big-Spender Leverage", "LSG (₹47.45 Cr), KKR (₹41.65 Cr) & SRH (₹40.15 Cr)"],
+        ["Tightest Cap Management", "GT (₹8.75 Cr) with 22 retained players"],
+        ["Overseas Quota Focus", "25 overseas slots across 10 franchises"]
+      ]
+    },
+    {
+      title: "Key Tactical Shifts",
+      rows: [
+        ["Top-Order Firepower", "Vaibhav Sooryavanshi (776 in 2026) & Abhishek Sharma"],
+        ["Pace & Death Bowling", "Rabada, Bumrah, Bhuvneshwar & Shami reshuffles"],
+        ["High-Scoring Trend", "265 chase record underlines 200+ par scores"]
+      ]
+    }
+  ]
+};
+
+function setIplHubTab(tab) {
+  activeIplHubTab = tab;
+  renderIplProHub();
+}
+
+function setIplSquad(code) {
+  selectedIplSquadCode = code;
+  renderIplProHub();
+}
+
+function renderIplProHub() {
+  const anchor = document.getElementById("ipl-teams-news-hub") || document.getElementById("nrr-sim-card");
+  if (!anchor) return;
+
+  let hub = document.getElementById("ipl-pro-hub");
+  if (!hub) {
+    hub = document.createElement("div");
+    hub.id = "ipl-pro-hub";
+    hub.className = "ipl-pro-hub";
+    anchor.insertAdjacentElement("afterend", hub);
+  }
+
+  const tabs = [
+    { id: "records", label: "Records" },
+    { id: "stats", label: "Stats" },
+    { id: "squads", label: "Squads" },
+    { id: "auction", label: "Auction" },
+    { id: "analysis", label: "Analysis" }
+  ];
+
+  const tabsHtml = `
+    <div class="ipl-pro-tabs">
+      ${tabs
+        .map(
+          (t) => `
+          <button
+            type="button"
+            class="filter-btn ${activeIplHubTab === t.id ? "active" : ""}"
+            onclick="setIplHubTab('${t.id}')"
+          >
+            ${escapeHtml(t.label)}
+          </button>
+        `
+        )
+        .join("")}
+    </div>
+  `;
+
+  let bodyHtml = "";
+
+  if (activeIplHubTab === "records" || activeIplHubTab === "stats") {
+    const boxes = IPL_HUB_DATA[activeIplHubTab];
+    bodyHtml = `
+      <div class="ipl-pro-grid">
+        ${boxes
+          .map(
+            (b) => `
+            <div class="ipl-pro-box">
+              <h4>${escapeHtml(b.title)}</h4>
+              ${b.rows
+                .map(
+                  ([k, v]) => `
+                  <div class="ipl-stat-line">
+                    <span>${escapeHtml(k)}</span>
+                    <strong>${escapeHtml(v)}</strong>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+  } else if (activeIplHubTab === "squads") {
+    const codes = Object.keys(IPL_HUB_DATA.squads);
+    const sq = IPL_HUB_DATA.squads[selectedIplSquadCode] || IPL_HUB_DATA.squads.SRH;
+    bodyHtml = `
+      <div class="filter-row">
+        ${codes
+          .map(
+            (c) => `
+            <button
+              type="button"
+              class="quick-pill ${selectedIplSquadCode === c ? "active" : ""}"
+              onclick="setIplSquad('${c}')"
+            >
+              ${escapeHtml(c)}
+            </button>
+          `
+          )
+          .join("")}
+      </div>
+      <div class="ipl-pro-box">
+        <div class="compare-header-row">
+          <h4 style="margin:0;">${escapeHtml(sq.name)} (${escapeHtml(sq.count)})</h4>
+          <strong style="color:var(--accent-2);font-size:12px;">Purse: ${escapeHtml(sq.purse)}</strong>
+        </div>
+        <div class="muted-text" style="margin-top:6px;">${escapeHtml(sq.releasedNote)}</div>
+        <div class="ipl-squad-pills">
+          ${sq.players
+            .map((pl) => {
+              const isTrade = pl.includes("(T)");
+              return `<span class="ipl-roster-tag ${isTrade ? "trade" : ""}">${escapeHtml(pl)}</span>`;
+            })
+            .join("")}
+        </div>
+      </div>
+    `;
+  } else if (activeIplHubTab === "auction") {
+    bodyHtml = `
+      <div class="ipl-pro-grid">
+        <div class="ipl-pro-box">
+          <h4>IPL 2027 Auction Overview</h4>
+          <div class="ipl-stat-line"><span>Date &amp; Venue</span><strong>${escapeHtml(IPL_HUB_DATA.auction.date)}</strong></div>
+          <div class="muted-text" style="margin-top:8px;">${escapeHtml(IPL_HUB_DATA.auction.poolSummary)}</div>
+        </div>
+        <div class="ipl-pro-box">
+          <h4>Remaining Purse by Franchise</h4>
+          ${IPL_HUB_DATA.auction.purses
+            .map(
+              ([team, purse]) => `
+              <div class="ipl-stat-line">
+                <span>${escapeHtml(team)}</span>
+                <strong>${escapeHtml(purse)}</strong>
+              </div>
+            `
+            )
+            .join("")}
+        </div>
+      </div>
+    `;
+  } else if (activeIplHubTab === "analysis") {
+    bodyHtml = `
+      <div class="ipl-pro-grid">
+        ${IPL_HUB_DATA.analysis
+          .map(
+            (b) => `
+            <div class="ipl-pro-box">
+              <h4>${escapeHtml(b.title)}</h4>
+              ${b.rows
+                .map(
+                  ([k, v]) => `
+                  <div class="ipl-stat-line">
+                    <span>${escapeHtml(k)}</span>
+                    <strong>${escapeHtml(v)}</strong>
+                  </div>
+                `
+                )
+                .join("")}
+            </div>
+          `
+          )
+          .join("")}
+      </div>
+    `;
+  }
+
+  hub.innerHTML = `
+    <div class="compare-header-row">
+      <strong style="font-size:14px;color:var(--accent);">IPL Records, Stats, Squads, Auction &amp; Analysis</strong>
+      <span class="muted-text" style="font-size:11px;">0 API Hits</span>
+    </div>
+    ${tabsHtml}
+    ${bodyHtml}
+  `;
+}
+
+const _iplProOrigRenderSecondary = typeof renderSecondarySections === "function" ? renderSecondarySections : null;
+if (_iplProOrigRenderSecondary) {
+  renderSecondarySections = function () {
+    _iplProOrigRenderSecondary();
+    renderIplProHub();
+  };
+}
+
+renderIplProHub();
