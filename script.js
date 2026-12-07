@@ -5201,3 +5201,119 @@ async function renderPlayerProfileWithPicture(playerName) {
 }
 
 attachAvatarPathsToBulkPlayers();
+// =========================================================
+// FILL EXISTING 100s & 50s CELLS IN LIVE API PLAYER TABLES
+// =========================================================
+
+function fillExistingMilestoneCells() {
+  const box = document.getElementById("player-profile-box");
+  if (!box) return;
+
+  const table = box.querySelector("table");
+  if (!table) return;
+
+  const headers = [...table.querySelectorAll("thead th")].map((th) =>
+    String(th.textContent || "").trim().toLowerCase()
+  );
+  const idx100 = headers.findIndex((h) => h === "100s" || h === "100");
+  const idx50 = headers.findIndex((h) => h === "50s" || h === "50");
+  if (idx100 === -1 && idx50 === -1) return;
+
+  const headingEl = box.querySelector("h2, h3");
+  const playerName = String(
+    headingEl?.textContent ||
+      document.getElementById("player-search-input")?.value ||
+      ""
+  ).trim();
+
+  const db = typeof PLAYER_MILESTONES_DB !== "undefined" ? PLAYER_MILESTONES_DB : {};
+  const matchedKey = Object.keys(db).find(
+    (k) => k.toLowerCase() === playerName.toLowerCase()
+  );
+  const milestoneMap = matchedKey ? db[matchedKey] : {};
+
+  let customStats = {};
+  try {
+    customStats = JSON.parse(localStorage.getItem("creaseline_custom_player_stats") || "{}");
+  } catch {
+    customStats = {};
+  }
+  const customKey = Object.keys(customStats).find(
+    (k) => k.toLowerCase() === playerName.toLowerCase()
+  );
+  const customEntry = customKey ? customStats[customKey] : null;
+
+  table.querySelectorAll("tbody tr").forEach((tr) => {
+    const cells = tr.cells;
+    if (!cells || !cells.length) return;
+
+    const fmt = String(cells[0]?.textContent || "").trim().toUpperCase();
+    const customRow = customEntry?.rows?.find(
+      (r) => String(r.fmt || "").trim().toUpperCase() === fmt
+    );
+    const dbRow = milestoneMap[fmt] || milestoneMap[fmt.replace(/\s+2026$/, "")] || {};
+
+    if (idx100 !== -1 && cells[idx100]) {
+      const cur100 = String(cells[idx100].textContent || "").trim();
+      if (!cur100 || cur100 === "-" || cur100 === "—") {
+        const val100 = customRow?.hundreds ?? dbRow.hundreds;
+        if (val100 !== undefined && val100 !== "—") {
+          cells[idx100].innerHTML = `<strong>${escapeHtml(val100)}</strong>`;
+        }
+      }
+    }
+
+    if (idx50 !== -1 && cells[idx50]) {
+      const cur50 = String(cells[idx50].textContent || "").trim();
+      if (!cur50 || cur50 === "-" || cur50 === "—") {
+        const val50 = customRow?.fifties ?? dbRow.fifties;
+        if (val50 !== undefined && val50 !== "—") {
+          cells[idx50].textContent = val50;
+        }
+      }
+    }
+  });
+}
+
+// Also capture 100 / 50 counts directly from Live API player_info payloads
+const _origFetchForMilestones = window.fetch;
+if (typeof _origFetchForMilestones === "function" && !window._creaseMilestoneFetchHooked) {
+  window._creaseMilestoneFetchHooked = true;
+  window.fetch = async function (...args) {
+    const response = await _origFetchForMilestones.apply(this, args);
+    try {
+      const url = String(args[0]?.url || args[0] || "");
+      if (/players_info|cricapi|cricketdata/i.test(url)) {
+        const clone = response.clone();
+        const json = await clone.json();
+        const pData = json?.data;
+        if (pData?.name && Array.isArray(pData.stats) && typeof PLAYER_MILESTONES_DB !== "undefined") {
+          const entry = PLAYER_MILESTONES_DB[pData.name] || {};
+          pData.stats.forEach((s) => {
+            if (String(s.fn || "").toLowerCase() !== "batting") return;
+            const fmt = String(s.matchtype || "").toUpperCase();
+            if (!fmt) return;
+            entry[fmt] = entry[fmt] || {};
+            const statKey = String(s.stat || "").trim();
+            if (statKey === "100" || statKey === "100s") entry[fmt].hundreds = String(s.value ?? "—");
+            if (statKey === "50" || statKey === "50s") entry[fmt].fifties = String(s.value ?? "—");
+          });
+          PLAYER_MILESTONES_DB[pData.name] = entry;
+          setTimeout(fillExistingMilestoneCells, 120);
+        }
+      }
+    } catch {
+      // Ignore non-JSON or unrelated responses
+    }
+    return response;
+  };
+}
+
+const _existingMilestoneBox = document.getElementById("player-profile-box");
+if (_existingMilestoneBox) {
+  const _existingMilestoneObserver = new MutationObserver(() => {
+    fillExistingMilestoneCells();
+  });
+  _existingMilestoneObserver.observe(_existingMilestoneBox, { childList: true, subtree: true });
+  fillExistingMilestoneCells();
+}
